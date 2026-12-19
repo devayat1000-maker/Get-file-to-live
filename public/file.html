@@ -2,24 +2,104 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Download</title><link rel="icon" href="/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/music.js"></script></head><body>
-<div class="wrap"><div class="card" id="card"><div class="empty">Loading...</div></div><div class="powered" id="pw"></div></div>
+<link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/music.js"></script>
+<style>
+.adframe{width:100%;border:0;display:block;margin:10px 0;overflow:hidden;background:transparent}
+.status{display:none;margin:14px 0 4px;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.6;text-align:left}
+.status.info{display:block;border:1px solid var(--y);background:rgba(127,127,127,.12)}
+.status.err{display:block;border:1px solid #e53935;background:rgba(229,57,53,.16)}
+.steps{margin:12px 0 0;font-size:13px;opacity:.7;line-height:1.7}
+</style></head><body>
+<div class="wrap"><div id="adsTop"></div><div class="card" id="card"><div class="empty">Loading...</div></div><div id="adsBottom"></div><div class="powered" id="pw"></div></div>
 <script>
 const DL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM4 19h16v2H4z"/></svg>';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const id=location.pathname.split('/').pop();
+
+function mountAds(el,list){
+  (list||[]).forEach(function(code){
+    var f=document.createElement('iframe');
+    f.className='adframe';f.setAttribute('scrolling','no');f.setAttribute('frameborder','0');
+    f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-forms');
+    f.style.height='90px';
+    f.srcdoc='<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;text-align:center}</style></head><body>'+code+'</body></html>';
+    el.appendChild(f);
+    var fit=function(){try{var d=f.contentDocument;if(d&&d.body){var h=Math.max(d.body.scrollHeight,d.documentElement.scrollHeight);if(h>20)f.style.height=h+'px'}}catch(e){}};
+    f.addEventListener('load',function(){fit();var n=0,t=setInterval(function(){fit();if(++n>25)clearInterval(t)},700)});
+  });
+}
+function injectHtml(parent,html){
+  var t=document.createElement('template');t.innerHTML=html;
+  t.content.querySelectorAll('script').forEach(function(old){
+    var s=document.createElement('script');
+    for(var i=0;i<old.attributes.length;i++)s.setAttribute(old.attributes[i].name,old.attributes[i].value);
+    if(!old.hasAttribute('async'))s.async=false;
+    s.text=old.textContent;old.replaceWith(s);
+  });
+  parent.appendChild(t.content);
+}
+function post(u,b){
+  return fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})}).then(function(r){
+    return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||'সমস্যা হয়েছে');return j});
+  });
+}
+function setup(f,flow){
+  var btn=document.getElementById('dlbtn'),st=document.getElementById('st'),busy=false;
+  var say=function(t,k){st.className='status '+k;st.textContent=t};
+  btn.addEventListener('click',function(e){
+    e.preventDefault();if(busy)return;busy=true;btn.style.opacity='.6';
+    var wait=(flow.smartOn&&flow.smartLink)?flow.smartWait:0;
+    var win=null,hiddenAt=0,vis=null,sid=null;
+    var fail=function(m){
+      busy=false;btn.style.opacity='1';
+      if(vis)document.removeEventListener('visibilitychange',vis);
+      try{if(win)win.close()}catch(x){}
+      say(m,'err');
+    };
+    var next=function(){
+      say('⏳ প্রসেস হচ্ছে, অপেক্ষা করুন...','info');
+      post('/api/dl/step',{sid:sid}).then(function(r){location.href=r.next}).catch(function(x){fail('❌ '+x.message)});
+    };
+    if(wait){
+      win=window.open(flow.smartLink,'_blank');
+      if(!win)return fail('❌ পপআপ ব্লক করা আছে। ব্রাউজারে পপআপের অনুমতি দিয়ে আবার চাপুন।');
+      say('✅ নতুন ট্যাব খুলেছে। সেখানে '+wait+' সেকেন্ড থাকুন, তারপর এই পেজে ফিরে আসুন। আগে ফিরলে এরর আসবে।','info');
+      vis=function(){
+        if(document.hidden){hiddenAt=Date.now();return}
+        if(!hiddenAt)return;
+        var stayed=(Date.now()-hiddenAt)/1000;hiddenAt=0;
+        document.removeEventListener('visibilitychange',vis);vis=null;
+        if(stayed<wait-0.3)return fail('❌ আপনি '+wait+' সেকেন্ডের আগে ফিরে এসেছেন (মাত্র '+Math.floor(stayed)+' সেকেন্ড)। আবার ডাউনলোড চাপুন।');
+        next();
+      };
+      document.addEventListener('visibilitychange',vis);
+    }
+    post('/api/dl/start',{id:f.id}).then(function(r){sid=r.sid;if(!wait)next()}).catch(function(x){fail('❌ '+x.message)});
+  });
+}
 fetch('/api/file/'+encodeURIComponent(id)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(({settings:s,file:f})=>{
   applyTheme(s);
   document.title=f.title+' - '+s.siteName;
+  var flow={smartOn:!!s.smartOn,smartLink:s.smartLink||'',smartWait:Number(s.smartWait)||10};
+  var steps=[];
+  if(flow.smartOn&&flow.smartLink)steps.push('১) স্মার্ট লিংকে '+flow.smartWait+' সেকেন্ড থাকুন');
+  if(s.vplinkOn)steps.push((steps.length+1)+') লিংক ভেরিফাই সম্পন্ন করুন');
+  steps.push((steps.length+1)+') টেলিগ্রাম বট থেকে ফাইল নিন');
   document.getElementById('card').innerHTML=`
    <div class="name" style="font-size:inherit">≠${esc(s.siteName)}</div>
    <div class="ftitle">${esc(f.title)}</div>
    <div class="pw"><b>Password:</b> <span>${esc(f.password)}</span></div>
-   <a class="btn" href="/go/${f.id}">${DL}<span>${esc(s.btnPrefix)} ${esc(f.title)}</span></a>
-   ${f.note?`<p class="note">${esc(f.note)}</p>`:''}
+   <a class="btn" id="dlbtn" href="#">${DL}<span>${esc(s.btnPrefix)} ${esc(f.title)}</span></a>
+   <div class="status" id="st"></div>
+   <div class="steps">${steps.join('<br>')}</div>
+   ${f.note?`<p class="note" style="margin-top:14px">${esc(f.note)}</p>`:''}
    ${s.promoText?`<div class="promo">${esc(s.promoText)}<br>${s.promoLink?`<a class="pbtn" href="${esc(s.promoLink)}" target="_blank" rel="noopener">${esc(s.promoBtnText)}</a>`:''}</div>`:''}
    <a class="back" href="/">← Sob file dekho</a>`;
   document.getElementById('pw').innerHTML=`${esc(s.footerPre)} <b>${esc(s.footerBrand)}</b> ${esc(s.footerPost)}`;
+  setup(f,flow);
+  mountAds(document.getElementById('adsTop'),s.adsTop);
+  mountAds(document.getElementById('adsBottom'),s.adsBottom);
+  if(s.adsGlobal)injectHtml(document.body,s.adsGlobal);
   initMusic(s);
 }).catch(()=>document.getElementById('card').innerHTML='<div class="empty">File paoa jayni.<br><a class="back" href="/">← Home</a></div>');
 </script></body></html>

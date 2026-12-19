@@ -2,6 +2,8 @@
 const express = require('express');
 const multer = require('multer');
 const crypto = require('crypto');
+const zlib = require('zlib');
+const { Readable } = require('stream');
 const fs = require('fs');
 const path = require('path');
 
@@ -27,9 +29,12 @@ const DEFAULTS = {
   promoBtnText: 'Contact Now', promoLink: '',
   footerPre: 'POWERED BY', footerBrand: 'CODEXAYAT', footerPost: 'PLATFORM',
   colorAccent: '#fccb00', colorBg: '#000000', colorCard: '#000000', colorText: '#ffffff',
+  musicOn: false, musicVolume: '50', musicUrl: '',
+  musicFileId: '', musicName: '', musicMime: '', musicVer: 0,
   logo: ''
 };
 const COLOR_KEYS = ['colorAccent', 'colorBg', 'colorCard', 'colorText'];
+const INTERNAL_KEYS = ['logo', 'musicFileId', 'musicName', 'musicMime', 'musicVer'];
 
 /* ---------- default logo (logo.b64 + checksum) ---------- */
 let LOGO_BUF = null;
@@ -39,6 +44,42 @@ try {
   if (crypto.createHash('sha256').update(buf).digest('hex') === want) LOGO_BUF = buf;
   else console.error('logo.b64 checksum mismatch, SVG logo use hobe');
 } catch (e) { console.error('logo load:', e.message); }
+
+/* ---------- admin app icons (generated PNG, no libs) ---------- */
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let n = 0; n < buf.length; n++) {
+    let c = (crc ^ buf[n]) & 0xff;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    crc = (crc >>> 8) ^ c;
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+  const td = Buffer.concat([Buffer.from(type), data]);
+  const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
+  return Buffer.concat([len, td, crc]);
+}
+function makePng(n) {
+  const row = n * 4 + 1, raw = Buffer.alloc(row * n);
+  const bg = [11, 11, 11], yl = [252, 203, 0];
+  const cov = (d, r) => Math.max(0, Math.min(1, (r - d) * n + 0.5));
+  const mix = (a, b, t) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t);
+  for (let y = 0; y < n; y++) {
+    raw[y * row] = 0;
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) / n;
+      let c = bg;
+      c = mix(c, yl, cov(d, 0.36)); c = mix(c, bg, cov(d, 0.2)); c = mix(c, yl, cov(d, 0.08));
+      const o = y * row + 1 + x * 4;
+      raw[o] = c[0]; raw[o + 1] = c[1]; raw[o + 2] = c[2]; raw[o + 3] = 255;
+    }
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(n, 0); ihdr.writeUInt32BE(n, 4); ihdr[8] = 8; ihdr[9] = 6;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', zlib.deflateSync(raw)), pngChunk('IEND', Buffer.alloc(0))]);
+}
+const ICONS = {};
 
 /* ---------- storage: local JSON + Telegram channel backup ---------- */
 let db, TOKEN = '';
@@ -110,6 +151,7 @@ async function restore() {
   db.settings = { ...DEFAULTS, ...(snap.settings || {}) };
   db.files = snap.files || [];
   b.backupMsgId = pm.message_id;
+  musicCache = { id: '', path: '', at: 0 };
   saveLocal();
   return db.files.length;
 }
@@ -257,7 +299,12 @@ app.post('/tg/:t', jsonBody, (req, res) => {
   onUpdate(req.body).catch(e => console.error('bot:', e.message));
 });
 
-const pubSettings = () => ({ ...db.settings, logo: db.settings.logo || '/logo.jpg', bot: botName() });
+const pubSettings = () => {
+  const s = { ...db.settings, logo: db.settings.logo || '/logo.jpg', bot: botName() };
+  s.musicSrc = s.musicFileId ? '/music?v=' + (s.musicVer || 0) : (s.musicUrl || '');
+  delete s.musicFileId; delete s.musicMime;
+  return s;
+};
 const sorted = () => db.files.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
 
 app.get('/api/public', (q, r) => r.json({ settings: pubSettings(), files: sorted().map(f => ({ id: f.id, title: f.title })) }));
@@ -275,6 +322,35 @@ app.get('/go/:id', (req, res) => {
   res.redirect(`https://t.me/${b}?start=f_${f.id}`);
 });
 
+/* background music stream (file is stored in the Telegram storage channel) */
+let musicCache = { id: '', path: '', at: 0 };
+app.get('/music', async (req, res) => {
+  try {
+    const id = db.settings.musicFileId;
+    if (!id || !TOKEN) return res.sendStatus(404);
+    if (musicCache.id !== id || Date.now() - musicCache.at > 40 * 60 * 1000) {
+      const f = await api('getFile', { file_id: id });
+      musicCache = { id, path: f.file_path, at: Date.now() };
+    }
+    const h = {}; if (req.headers.range) h.Range = req.headers.range;
+    const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${musicCache.path}`, { headers: h });
+    if (!r.ok && r.status !== 206) { musicCache.at = 0; return res.sendStatus(502); }
+    res.status(r.status);
+    res.set('Content-Type', db.settings.musicMime || 'audio/mpeg');
+    res.set('Accept-Ranges', 'bytes');
+    ['content-length', 'content-range'].forEach(k => { const v = r.headers.get(k); if (v) res.set(k, v); });
+    res.set('Cache-Control', 'public, max-age=3600');
+    Readable.fromWeb(r.body).pipe(res);
+  } catch (e) { if (!res.headersSent) res.sendStatus(502); }
+});
+
+/* admin app icons */
+app.get('/icon-:size(192|512).png', (req, res) => {
+  const n = Number(req.params.size);
+  if (!ICONS[n]) ICONS[n] = makePng(n);
+  res.set('Cache-Control', 'public, max-age=86400').type('image/png').send(ICONS[n]);
+});
+
 /* admin */
 app.post('/api/admin/login', jsonBody, (req, res) => {
   if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Render এ ADMIN_PASSWORD সেট করুন' });
@@ -290,13 +366,14 @@ app.post('/api/admin/login', jsonBody, (req, res) => {
 });
 app.post('/api/admin/logout', (q, res) => { res.setHeader('Set-Cookie', 'adm=; Path=/; Max-Age=0'); res.json({ ok: true }); });
 app.get('/api/admin/data', auth, (q, res) => res.json({
-  settings: db.settings, files: sorted(),
+  settings: { ...db.settings, musicFileId: undefined }, files: sorted(),
   bot: { token: !!TOKEN, username: botName(), channel: !!db.bot.storageChat, channelTitle: db.bot.storageTitle || '', lastBackup: db.bot.lastBackup || 0, url: publicUrl() }
 }));
 app.put('/api/admin/settings', auth, jsonBody, wrap(async (req, res) => {
   for (const k of Object.keys(DEFAULTS)) {
-    if (k === 'logo' || !(k in req.body)) continue;
+    if (INTERNAL_KEYS.includes(k) || !(k in req.body)) continue;
     if (COLOR_KEYS.includes(k)) { if (/^#[0-9a-fA-F]{6}$/.test(String(req.body[k]))) db.settings[k] = String(req.body[k]).toLowerCase(); continue; }
+    if (k === 'musicVolume') { const v = Math.round(Number(req.body[k])); if (v >= 0 && v <= 100) db.settings[k] = String(v); continue; }
     db.settings[k] = typeof DEFAULTS[k] === 'boolean' ? !!req.body[k] : String(req.body[k]).slice(0, 500);
   }
   await save(); res.json({ ok: true });
@@ -308,6 +385,24 @@ app.post('/api/admin/logo', auth, upload.single('logo'), wrap(async (req, res) =
   await save(); res.json({ ok: true });
 }));
 app.delete('/api/admin/logo', auth, wrap(async (q, res) => { db.settings.logo = ''; await save(); res.json({ ok: true }); }));
+
+/* background music upload (stored in the storage channel) */
+app.post('/api/admin/music', auth, upload.single('music'), wrap(async (req, res) => {
+  const f = req.file;
+  if (!f) throw new Error('একটা মিউজিক ফাইল সিলেক্ট করুন');
+  const isAudio = /^audio\//.test(f.mimetype);
+  if (!isAudio && !/\.(mp3|m4a|ogg|wav|aac)$/i.test(f.originalname)) throw new Error('অডিও ফাইল (MP3) দিন');
+  if (f.size > 20 * 1024 * 1024) throw new Error('মিউজিক ফাইল সর্বোচ্চ ২০MB হতে পারবে');
+  const r = await tgUpload(f.buffer, f.originalname, '🎵 ব্যাকগ্রাউন্ড মিউজিক');
+  Object.assign(db.settings, { musicFileId: r.id, musicName: f.originalname.slice(0, 100), musicMime: isAudio ? f.mimetype : 'audio/mpeg', musicVer: (db.settings.musicVer || 0) + 1 });
+  musicCache = { id: '', path: '', at: 0 };
+  await save(); res.json({ ok: true, name: db.settings.musicName });
+}));
+app.delete('/api/admin/music', auth, wrap(async (q, res) => {
+  Object.assign(db.settings, { musicFileId: '', musicName: '', musicMime: '', musicVer: (db.settings.musicVer || 0) + 1 });
+  musicCache = { id: '', path: '', at: 0 };
+  await save(); res.json({ ok: true });
+}));
 
 /* bot connect from panel */
 app.post('/api/admin/bot', auth, jsonBody, wrap(async (req, res) => {

@@ -3,7 +3,7 @@
 <title>CODEX AYAT - Official Files</title>
 <link rel="icon" href="/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css"><script src="/theme.js"></script></head><body>
+<link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/music.js"></script></head><body>
 <div class="wrap"><div class="card" id="card"><div class="empty">Loading...</div></div><div class="powered" id="pw"></div></div>
 <script>
 const DL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM4 19h16v2H4z"/></svg>';
@@ -22,5 +22,6 @@ fetch('/api/public').then(r=>r.json()).then(({settings:s,files})=>{
    <div class="sec" style="margin-top:22px">${esc(s.socialTitle)}</div>
    <div class="social">${social(s.telegram,'tgb','Join Now Telegram','✈️')}${social(s.youtube,'ytb','Subscribe Now YouTube','▶️')}${social(s.facebook,'fbb','Follow Now Facebook','f')}</div>`;
   document.getElementById('pw').innerHTML=`${esc(s.footerPre)} <b>${esc(s.footerBrand)}</b> ${esc(s.footerPost)}`;
+  initMusic(s);
 }).catch(()=>document.getElementById('card').innerHTML='<div class="empty">Load hoyni, abar try koro.</div>');
 </script></body></html>

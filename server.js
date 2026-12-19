@@ -26,8 +26,19 @@ const DEFAULTS = {
   promoText: 'Want a website like this? Click the Contact Now button below.',
   promoBtnText: 'Contact Now', promoLink: '',
   footerPre: 'POWERED BY', footerBrand: 'CODEXAYAT', footerPost: 'PLATFORM',
+  colorAccent: '#fccb00', colorBg: '#000000', colorCard: '#000000', colorText: '#ffffff',
   logo: ''
 };
+const COLOR_KEYS = ['colorAccent', 'colorBg', 'colorCard', 'colorText'];
+
+/* ---------- default logo (logo.b64 + checksum) ---------- */
+let LOGO_BUF = null;
+try {
+  const buf = Buffer.from(fs.readFileSync(path.join(__dirname, 'logo.b64'), 'utf8').trim(), 'base64');
+  const want = fs.readFileSync(path.join(__dirname, 'logo.sha256'), 'utf8').trim();
+  if (crypto.createHash('sha256').update(buf).digest('hex') === want) LOGO_BUF = buf;
+  else console.error('logo.b64 checksum mismatch, SVG logo use hobe');
+} catch (e) { console.error('logo load:', e.message); }
 
 /* ---------- storage: local JSON + Telegram channel backup ---------- */
 let db, TOKEN = '';
@@ -283,7 +294,11 @@ app.get('/api/admin/data', auth, (q, res) => res.json({
   bot: { token: !!TOKEN, username: botName(), channel: !!db.bot.storageChat, channelTitle: db.bot.storageTitle || '', lastBackup: db.bot.lastBackup || 0, url: publicUrl() }
 }));
 app.put('/api/admin/settings', auth, jsonBody, wrap(async (req, res) => {
-  for (const k of Object.keys(DEFAULTS)) if (k !== 'logo' && k in req.body) db.settings[k] = typeof DEFAULTS[k] === 'boolean' ? !!req.body[k] : String(req.body[k]).slice(0, 500);
+  for (const k of Object.keys(DEFAULTS)) {
+    if (k === 'logo' || !(k in req.body)) continue;
+    if (COLOR_KEYS.includes(k)) { if (/^#[0-9a-fA-F]{6}$/.test(String(req.body[k]))) db.settings[k] = String(req.body[k]).toLowerCase(); continue; }
+    db.settings[k] = typeof DEFAULTS[k] === 'boolean' ? !!req.body[k] : String(req.body[k]).slice(0, 500);
+  }
   await save(); res.json({ ok: true });
 }));
 app.post('/api/admin/logo', auth, upload.single('logo'), wrap(async (req, res) => {
@@ -366,13 +381,17 @@ app.post('/api/admin/files/:id/move', auth, jsonBody, wrap(async (req, res) => {
 
 app.get('/f/:id', (q, r) => r.sendFile(path.join(__dirname, 'public', 'file.html')));
 app.get('/admin', (q, r) => r.sendFile(path.join(__dirname, 'public', 'admin.html')));
-/* logo.jpg repo te na thakle default SVG logo */
-app.get('/logo.jpg', (q, r, next) => fs.existsSync(path.join(__dirname, 'public', 'logo.jpg')) ? next() : r.sendFile(path.join(__dirname, 'public', 'logo.svg')));
+/* logo.jpg: public/ e thakle oita, na hole embedded logo, na hole SVG */
+app.get('/logo.jpg', (q, r, next) => {
+  if (fs.existsSync(path.join(__dirname, 'public', 'logo.jpg'))) return next();
+  if (LOGO_BUF) { r.set('Cache-Control', 'public, max-age=3600'); return r.type('image/jpeg').send(LOGO_BUF); }
+  r.sendFile(path.join(__dirname, 'public', 'logo.svg'));
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 initStore();
 app.listen(PORT, () => {
-  console.log('Running on ' + PORT);
+  console.log('Running on ' + PORT + ' | logo: ' + (LOGO_BUF ? 'embedded ok' : 'svg fallback'));
   if (!ADMIN_PASSWORD) console.log('WARNING: ADMIN_PASSWORD set kora nai');
   if (TOKEN) startBot().then(async () => { if (db.bot.storageChat && !db.files.length) await restore().catch(() => {}); }).catch(e => console.error('startBot:', e.message));
   // free instance ghumiye na jay, tai nijeke ping

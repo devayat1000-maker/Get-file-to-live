@@ -31,10 +31,15 @@ const DEFAULTS = {
   colorAccent: '#fccb00', colorBg: '#000000', colorCard: '#000000', colorText: '#ffffff',
   musicOn: false, musicVolume: '50', musicUrl: '',
   musicFileId: '', musicName: '', musicMime: '', musicVer: 0,
+  adsTop: [], adsBottom: [], adsGlobal: '',
+  smartOn: false, smartLink: '', smartWait: '10',
+  vplinkOn: false, vplinkKey: '', vplinkApi: 'https://vplink.in/api',
   logo: ''
 };
 const COLOR_KEYS = ['colorAccent', 'colorBg', 'colorCard', 'colorText'];
-const INTERNAL_KEYS = ['logo', 'musicFileId', 'musicName', 'musicMime', 'musicVer'];
+const INTERNAL_KEYS = ['logo', 'musicFileId', 'musicName', 'musicMime', 'musicVer', 'adsTop', 'adsBottom', 'adsGlobal', 'smartOn', 'smartLink', 'smartWait', 'vplinkOn', 'vplinkKey', 'vplinkApi'];
+const MONET_PRIVATE = ['vplinkKey', 'vplinkApi'];
+const MONET_FILE_ONLY = ['adsTop', 'adsBottom', 'adsGlobal', 'smartOn', 'smartLink', 'smartWait', 'vplinkOn'];
 
 /* ---------- default logo (logo.b64 + checksum) ---------- */
 let LOGO_BUF = null;
@@ -81,20 +86,66 @@ function makePng(n) {
 }
 const ICONS = {};
 
-/* ---------- storage: local JSON + Telegram channel backup ---------- */
-let db, TOKEN = '';
-function initStore() {
-  if (fs.existsSync(DATA_FILE)) { try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) {} }
-  if (!db) db = {};
+/* ---------- storage: Postgres (DATABASE_URL) or local JSON, + Telegram channel backup ---------- */
+let db, pool = null, storageMode = 'file', storageError = '', TOKEN = '';
+async function connectPg() {
+  const { Pool } = require('pg');
+  const u = process.env.DATABASE_URL;
+  const external = /@[^/]*\./.test(u);
+  const tryOpts = external ? [{ rejectUnauthorized: false }, false] : [false, { rejectUnauthorized: false }];
+  let lastErr;
+  for (const ssl of tryOpts) {
+    const p = new Pool({ connectionString: u, ssl, max: 4, connectionTimeoutMillis: 8000 });
+    p.on('error', e => console.error('pg pool:', e.message));
+    try {
+      await p.query('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+      return p;
+    } catch (e) { lastErr = e; await p.end().catch(() => {}); }
+  }
+  throw lastErr;
+}
+async function initStore() {
+  db = null;
+  if (process.env.DATABASE_URL) {
+    try {
+      const p = await connectPg();
+      const r = await p.query('SELECT key, value FROM kv');
+      const m = {}; r.rows.forEach(x => { m[x.key] = x.value; });
+      pool = p; storageMode = 'postgres';
+      db = { settings: m.settings || {}, files: m.files || [], bot: m.bot || {} };
+      console.log('Storage: Postgres');
+    } catch (e) { storageError = e.message; console.error('Postgres connect hoyni, local file use hocche:', e.message); }
+  }
+  if (!db) {
+    if (fs.existsSync(DATA_FILE)) { try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) {} }
+    if (!db) db = {};
+    console.log('Storage: local JSON');
+  }
   db.settings = { ...DEFAULTS, ...(db.settings || {}) };
   db.files = db.files || [];
   db.bot = db.bot || {};
   TOKEN = db.bot.token || process.env.BOT_TOKEN || '';
 }
-function saveLocal() {
-  try { fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true }); fs.writeFileSync(DATA_FILE, JSON.stringify(db)); } catch (e) { console.error('save:', e.message); }
+async function doPersist() {
+  if (pool) {
+    const c = await pool.connect();
+    try {
+      await c.query('BEGIN');
+      for (const k of ['settings', 'files', 'bot']) {
+        await c.query('INSERT INTO kv (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()', [k, JSON.stringify(db[k])]);
+      }
+      await c.query('COMMIT');
+    } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; }
+    finally { c.release(); }
+  } else {
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+    fs.writeFileSync(DATA_FILE, JSON.stringify(db));
+  }
 }
-function save(doBackup = true) { saveLocal(); if (doBackup) scheduleBackup(); }
+let chain = Promise.resolve();
+function persist() { chain = chain.then(doPersist).catch(e => console.error('save:', e.message)); return chain; }
+function saveLocal() { persist(); }
+async function save(doBackup = true) { await persist(); if (doBackup) scheduleBackup(); }
 
 /* ---------- telegram ---------- */
 async function api(method, body, token = TOKEN) {
@@ -120,7 +171,7 @@ function scheduleBackup() { clearTimeout(bt); bt = setTimeout(() => backup().cat
 async function backup() {
   const b = db.bot;
   if (!TOKEN || !b.storageChat) return;
-  const snap = JSON.stringify({ v: 1, settings: db.settings, files: db.files, savedAt: Date.now() });
+  const snap = JSON.stringify({ v: 1, settings: { ...db.settings, vplinkKey: '' }, files: db.files, savedAt: Date.now() });
   const mk = () => new Blob([snap], { type: 'application/json' });
   const cap = '🗄 CODEX AYAT ব্যাকআপ (এটা ডিলিট করবেন না)';
   if (b.backupMsgId) {
@@ -148,7 +199,7 @@ async function restore() {
   const f = await api('getFile', { file_id: d.file_id });
   const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${f.file_path}`);
   const snap = await r.json();
-  db.settings = { ...DEFAULTS, ...(snap.settings || {}) };
+  db.settings = { ...DEFAULTS, ...(snap.settings || {}), vplinkKey: db.settings.vplinkKey || '' };
   db.files = snap.files || [];
   b.backupMsgId = pm.message_id;
   musicCache = { id: '', path: '', at: 0 };
@@ -192,6 +243,40 @@ async function deliver(chat, f) {
 const botName = () => db.bot.username || '';
 const newId = () => crypto.randomBytes(4).toString('hex').slice(0, 6);
 const nextOrder = () => Math.max(0, ...db.files.map(x => x.order || 0)) + 1;
+
+/* ---------- download sessions (smart link -> vplink -> bot) ---------- */
+const sessions = new Map(); // sid -> { fid, created, token, step, passed, used }
+const tokens = new Map();   // token -> sid
+const SESSION_TTL = 40 * 60 * 1000;
+const rate = {};
+function limited(req, max) {
+  const ip = String(req.headers['x-forwarded-for'] || req.ip).split(',')[0].trim();
+  const now = Date.now();
+  const a = rate[ip] = (rate[ip] || []).filter(t => t > now - 60000);
+  if (a.length >= max) return true;
+  a.push(now); return false;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [sid, s] of sessions) if (now - s.created > SESSION_TTL) { sessions.delete(sid); tokens.delete(s.token); }
+  for (const ip of Object.keys(rate)) { rate[ip] = rate[ip].filter(t => t > now - 60000); if (!rate[ip].length) delete rate[ip]; }
+}, 60000).unref();
+
+async function shorten(dest, force) {
+  const s = db.settings;
+  if (!force && !s.vplinkOn) return null;
+  if (!s.vplinkKey) return null;
+  try {
+    const u = new URL(s.vplinkApi || 'https://vplink.in/api');
+    u.searchParams.set('api', s.vplinkKey); u.searchParams.set('url', dest); u.searchParams.set('format', 'text');
+    const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
+    const t = (await r.text()).trim();
+    if (/^https?:\/\/\S+$/.test(t)) return t;
+    try { const j = JSON.parse(t); const v = j.shortenedUrl || j.shortedUrl || j.short || j.shorturl || j.link || j.url; if (v && /^https?:\/\//.test(v)) return v; } catch (e) {}
+    console.error('vplink response bujha jayni:', t.slice(0, 200));
+  } catch (e) { console.error('vplink:', e.message); }
+  return null;
+}
 
 function mediaOf(m) {
   if (m.document) return { kind: 'document', id: m.document.file_id, uq: m.document.file_unique_id, name: m.document.file_name };
@@ -251,10 +336,15 @@ async function onUpdate(u) {
   if (text.startsWith('/id')) return api('sendMessage', { chat_id: chat, text: 'Chat ID: ' + chat });
   if (text.startsWith('/start')) {
     const p = (text.split(' ')[1] || '');
-    if (p.startsWith('f_')) {
-      const f = db.files.find(x => x.id === p.slice(2));
-      if (!f) return api('sendMessage', { chat_id: chat, text: '❌ ফাইল পাওয়া যায়নি। ওয়েবসাইট থেকে আবার চেষ্টা করুন।' });
-      await deliver(chat, f);
+    if (p.startsWith('t_')) {
+      const token = p.slice(2), sid = tokens.get(token), s = sid && sessions.get(sid);
+      if (!s || !s.passed || s.used || Date.now() - s.created > SESSION_TTL) {
+        return api('sendMessage', { chat_id: chat, text: '❌ লিংকের মেয়াদ শেষ বা অবৈধ। ওয়েবসাইটে গিয়ে আবার ডাউনলোড চাপুন।' });
+      }
+      const f = db.files.find(x => x.id === s.fid);
+      if (!f) return api('sendMessage', { chat_id: chat, text: '❌ ফাইল পাওয়া যায়নি।' });
+      s.used = true;
+      try { await deliver(chat, f); } catch (e) { s.used = false; throw e; }
       f.downloads = (f.downloads || 0) + 1; save(false);
       return;
     }
@@ -288,9 +378,11 @@ const tries = {};
 /* ---------- app ---------- */
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 const jsonBody = express.json({ limit: '1mb' });
 const wrap = (fn) => (req, res) => fn(req, res).catch(e => res.status(400).json({ error: e.message }));
+const originOf = (req) => publicUrl() || `${String(req.headers['x-forwarded-proto'] || req.protocol).split(',')[0]}://${req.get('host')}`;
 
 app.get('/healthz', (q, r) => r.send('ok'));
 app.post('/tg/:t', jsonBody, (req, res) => {
@@ -299,28 +391,60 @@ app.post('/tg/:t', jsonBody, (req, res) => {
   onUpdate(req.body).catch(e => console.error('bot:', e.message));
 });
 
-const pubSettings = () => {
+const pubSettings = (forFile) => {
   const s = { ...db.settings, logo: db.settings.logo || '/logo.jpg', bot: botName() };
   s.musicSrc = s.musicFileId ? '/music?v=' + (s.musicVer || 0) : (s.musicUrl || '');
   delete s.musicFileId; delete s.musicMime;
+  MONET_PRIVATE.forEach(k => delete s[k]);
+  if (!forFile) MONET_FILE_ONLY.forEach(k => delete s[k]);
   return s;
 };
 const sorted = () => db.files.slice().sort((a, b) => (a.order || 0) - (b.order || 0));
 
-app.get('/api/public', (q, r) => r.json({ settings: pubSettings(), files: sorted().map(f => ({ id: f.id, title: f.title })) }));
+app.get('/api/public', (q, r) => r.json({ settings: pubSettings(false), files: sorted().map(f => ({ id: f.id, title: f.title })) }));
 app.get('/api/file/:id', (req, res) => {
   const f = db.files.find(x => x.id === req.params.id);
   if (!f) return res.status(404).json({ error: 'not found' });
-  res.json({ settings: pubSettings(), file: { id: f.id, title: f.title, password: f.password || 'NO', note: f.note || '' } });
+  res.json({ settings: pubSettings(true), file: { id: f.id, title: f.title, password: f.password || 'NO', note: f.note || '' } });
 });
-app.get('/go/:id', (req, res) => {
-  const f = db.files.find(x => x.id === req.params.id);
+
+/* download flow: start -> (smart link wait) -> step -> (vplink) -> /dl/:token -> bot */
+app.post('/api/dl/start', jsonBody, (req, res) => {
+  if (limited(req, 20)) return res.status(429).json({ error: 'অনেক বেশি রিকোয়েস্ট। কিছুক্ষণ পর আবার চেষ্টা করুন' });
+  const f = db.files.find(x => x.id === String(req.body.id || ''));
+  if (!f) return res.status(404).json({ error: 'ফাইল পাওয়া যায়নি' });
+  if (sessions.size > 20000) return res.status(503).json({ error: 'সার্ভার ব্যস্ত, একটু পর আবার চেষ্টা করুন' });
+  const sid = crypto.randomBytes(12).toString('hex'), token = crypto.randomBytes(16).toString('hex');
+  sessions.set(sid, { fid: f.id, created: Date.now(), token, step: false, passed: false, used: false });
+  tokens.set(token, sid);
+  res.json({ sid });
+});
+app.post('/api/dl/step', jsonBody, wrap(async (req, res) => {
+  if (limited(req, 20)) throw new Error('অনেক বেশি রিকোয়েস্ট। কিছুক্ষণ পর আবার চেষ্টা করুন');
+  const s = sessions.get(String(req.body.sid || ''));
+  if (!s || Date.now() - s.created > SESSION_TTL) throw new Error('সেশন শেষ হয়ে গেছে। আবার ডাউনলোড চাপুন');
+  const st = db.settings;
+  const wait = (st.smartOn && st.smartLink) ? (Number(st.smartWait) || 10) : 0;
+  if (Date.now() - s.created < wait * 1000 - 1500) throw new Error('আপনি নির্ধারিত সময়ের আগে ফিরে এসেছেন। আবার ডাউনলোড চাপুন');
+  s.step = true;
+  const dest = `${originOf(req)}/dl/${s.token}`;
+  const short = await shorten(dest);
+  res.json({ next: short || dest });
+}));
+app.get('/dl/:token', wrap(async (req, res) => {
+  const sid = tokens.get(req.params.token), s = sid && sessions.get(sid);
+  if (!s || !s.step || s.used || Date.now() - s.created > SESSION_TTL) {
+    return res.status(410).send('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#000;color:#fff;font-family:sans-serif;text-align:center;padding:40px"><h2>❌ লিংকের মেয়াদ শেষ বা অবৈধ</h2><p>ওয়েবসাইটে গিয়ে আবার ডাউনলোড চাপুন।</p><a style="color:#fccb00" href="/">হোমে যান</a></body>');
+  }
+  const f = db.files.find(x => x.id === s.fid);
   if (!f) return res.status(404).send('File not found');
-  if (f.type === 'link') { f.downloads = (f.downloads || 0) + 1; save(false); return res.redirect(f.url); }
+  if (f.type === 'link') { s.used = true; f.downloads = (f.downloads || 0) + 1; save(false); return res.redirect(f.url); }
   const b = botName();
   if (!b) return res.status(500).send('Bot not connected');
-  res.redirect(`https://t.me/${b}?start=f_${f.id}`);
-});
+  s.passed = true;
+  res.redirect(`https://t.me/${b}?start=t_${s.token}`);
+}));
+app.get('/go/:id', (req, res) => res.redirect('/f/' + encodeURIComponent(req.params.id)));
 
 /* background music stream (file is stored in the Telegram storage channel) */
 let musicCache = { id: '', path: '', at: 0 };
@@ -366,8 +490,9 @@ app.post('/api/admin/login', jsonBody, (req, res) => {
 });
 app.post('/api/admin/logout', (q, res) => { res.setHeader('Set-Cookie', 'adm=; Path=/; Max-Age=0'); res.json({ ok: true }); });
 app.get('/api/admin/data', auth, (q, res) => res.json({
-  settings: { ...db.settings, musicFileId: undefined }, files: sorted(),
-  bot: { token: !!TOKEN, username: botName(), channel: !!db.bot.storageChat, channelTitle: db.bot.storageTitle || '', lastBackup: db.bot.lastBackup || 0, url: publicUrl() }
+  settings: { ...db.settings, musicFileId: undefined, vplinkKey: '', vplinkKeySet: !!db.settings.vplinkKey }, files: sorted(),
+  bot: { token: !!TOKEN, username: botName(), channel: !!db.bot.storageChat, channelTitle: db.bot.storageTitle || '', lastBackup: db.bot.lastBackup || 0, url: publicUrl() },
+  storage: { mode: storageMode, wanted: !!process.env.DATABASE_URL, error: storageError }
 }));
 app.put('/api/admin/settings', auth, jsonBody, wrap(async (req, res) => {
   for (const k of Object.keys(DEFAULTS)) {
@@ -378,6 +503,30 @@ app.put('/api/admin/settings', auth, jsonBody, wrap(async (req, res) => {
   }
   await save(); res.json({ ok: true });
 }));
+
+/* ads + smart link + vplink settings */
+app.put('/api/admin/monet', auth, jsonBody, wrap(async (req, res) => {
+  const b = req.body, s = db.settings;
+  const cleanAds = (a) => Array.isArray(a) ? a.map(x => String(x || '').slice(0, 6000)).filter(x => x.trim()).slice(0, 8) : [];
+  const okUrl = (v) => !v || /^https?:\/\//.test(v);
+  if ('adsTop' in b) s.adsTop = cleanAds(b.adsTop);
+  if ('adsBottom' in b) s.adsBottom = cleanAds(b.adsBottom);
+  if ('adsGlobal' in b) s.adsGlobal = String(b.adsGlobal || '').slice(0, 8000);
+  if ('smartOn' in b) s.smartOn = !!b.smartOn;
+  if ('smartLink' in b) { const v = String(b.smartLink || '').trim(); if (!okUrl(v)) throw new Error('স্মার্ট লিংক http/https দিয়ে শুরু হতে হবে'); s.smartLink = v.slice(0, 1000); }
+  if ('smartWait' in b) { const n = Math.round(Number(b.smartWait)); if (n >= 3 && n <= 60) s.smartWait = String(n); }
+  if ('vplinkOn' in b) s.vplinkOn = !!b.vplinkOn;
+  if (b.vplinkKey) s.vplinkKey = String(b.vplinkKey).trim().slice(0, 200);
+  if ('vplinkApi' in b) { const v = String(b.vplinkApi || '').trim(); if (!okUrl(v)) throw new Error('API URL http/https দিয়ে শুরু হতে হবে'); s.vplinkApi = (v || 'https://vplink.in/api').slice(0, 300); }
+  await save(); res.json({ ok: true });
+}));
+app.post('/api/admin/vplink-test', auth, jsonBody, wrap(async (req, res) => {
+  if (!db.settings.vplinkKey) throw new Error('আগে API কী সেভ করুন');
+  const short = await shorten(originOf(req) + '/', true);
+  if (!short) throw new Error('API থেকে শর্ট লিংক পাওয়া যায়নি। API কী আর API URL ঠিক আছে কি দেখুন');
+  res.json({ ok: true, short });
+}));
+
 app.post('/api/admin/logo', auth, upload.single('logo'), wrap(async (req, res) => {
   if (!req.file) throw new Error('একটা ছবি দিন');
   if (!/^image\//.test(req.file.mimetype) || req.file.size > 1.5 * 1024 * 1024) throw new Error('ছবি হতে হবে, সর্বোচ্চ ১.৫MB');
@@ -484,11 +633,15 @@ app.get('/logo.jpg', (q, r, next) => {
 });
 app.use(express.static(path.join(__dirname, 'public')));
 
-initStore();
-app.listen(PORT, () => {
-  console.log('Running on ' + PORT + ' | logo: ' + (LOGO_BUF ? 'embedded ok' : 'svg fallback'));
-  if (!ADMIN_PASSWORD) console.log('WARNING: ADMIN_PASSWORD set kora nai');
-  if (TOKEN) startBot().then(async () => { if (db.bot.storageChat && !db.files.length) await restore().catch(() => {}); }).catch(e => console.error('startBot:', e.message));
-  // free instance ghumiye na jay, tai nijeke ping
-  setInterval(() => { const u = publicUrl(); if (u) fetch(u + '/healthz').catch(() => {}); }, 10 * 60 * 1000);
-});
+process.on('SIGTERM', async () => { try { await persist(); } catch (e) {} process.exit(0); });
+
+(async () => {
+  await initStore();
+  app.listen(PORT, () => {
+    console.log('Running on ' + PORT + ' | storage: ' + storageMode + ' | logo: ' + (LOGO_BUF ? 'embedded ok' : 'svg fallback'));
+    if (!ADMIN_PASSWORD) console.log('WARNING: ADMIN_PASSWORD set kora nai');
+    if (TOKEN) startBot().then(async () => { if (db.bot.storageChat && !db.files.length) await restore().catch(() => {}); }).catch(e => console.error('startBot:', e.message));
+    // free instance ghumiye na jay, tai nijeke ping
+    setInterval(() => { const u = publicUrl(); if (u) fetch(u + '/healthz').catch(() => {}); }, 10 * 60 * 1000);
+  });
+})().catch(e => { console.error('boot failed:', e); process.exit(1); });

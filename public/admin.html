@@ -7,6 +7,7 @@
 h1{font-size:20px;color:#fccb00;margin:6px 0}h3{margin:6px 0;color:#fccb00}
 .box{background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:14px;margin:12px 0}
 input,select,textarea{width:100%;padding:11px;margin:5px 0 10px;background:#0b0b0b;color:#fff;border:1px solid #333;border-radius:8px;font-size:15px}
+input[type=color]{height:46px;padding:3px;cursor:pointer}
 label{font-size:13px;color:#aaa}
 button{background:#fccb00;color:#111;border:0;border-radius:8px;padding:11px 16px;font-weight:700;font-size:14px;cursor:pointer}
 button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}button.s{padding:7px 10px}button:disabled{opacity:.4}
@@ -20,6 +21,12 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
 .chk{display:flex;gap:8px;align-items:center}.chk input{width:auto;margin:0}
 .st{padding:8px 0;font-size:15px;line-height:1.7}ol{padding-left:20px;line-height:1.8;font-size:14px;color:#ccc}
 .hint{color:#888;font-size:13px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.presets button{background:#222;color:#fff;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:6px}
+.presets i{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #555}
+#prev{border-radius:14px;padding:14px;text-align:center;margin:6px 0 14px}
+#prev .pc{border-radius:12px;padding:14px}#prev .pb{border-radius:10px;padding:10px;font-weight:700;margin-top:8px}
 </style></head><body><div class="w">
 <div id="login" class="box" style="display:none;margin-top:60px"><h1>🔐 অ্যাডমিন লগইন</h1>
 <input id="pw" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড" onkeydown="if(event.key==='Enter')login()">
@@ -55,6 +62,17 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
   <button class="g" onclick="restore()">♻️ চ্যানেলের ব্যাকআপ থেকে ফিরিয়ে আনুন</button> <button class="g" onclick="backupNow()">💾 এখনই ব্যাকআপ</button></div>
 </div>
 <div id="p2" style="display:none">
+ <div class="box"><h3>🎨 ওয়েবসাইটের কালার</h3>
+  <div class="hint">৪টা কালার দিয়ে পুরো সাইটের রং বদলায়। রেডিমেড থিম বেছে নিন বা নিজে কালার সিলেক্ট করুন, তারপর সেভ চাপুন।</div>
+  <div class="presets" id="presets"></div>
+  <div id="prev"><div class="pc"><b id="pv_t">CODEX AYAT</b><div class="pb" id="pv_b">DOWNLOAD FILE</div></div></div>
+  <div class="cgrid">
+   <div><label>মূল কালার (বাটন, বর্ডার, হেডিং)</label><input type="color" id="c_colorAccent" oninput="updPrev()"></div>
+   <div><label>পেজের ব্যাকগ্রাউন্ড</label><input type="color" id="c_colorBg" oninput="updPrev()"></div>
+   <div><label>কার্ডের ব্যাকগ্রাউন্ড</label><input type="color" id="c_colorCard" oninput="updPrev()"></div>
+   <div><label>লেখার কালার</label><input type="color" id="c_colorText" oninput="updPrev()"></div>
+  </div>
+  <button onclick="saveColors()">কালার সেভ করুন</button> <button class="g" onclick="setPreset(0)">ডিফল্টে ফিরুন</button></div>
  <div class="box"><h3>লোগো / প্রোফাইল ছবি / ব্যাকগ্রাউন্ড</h3><div class="hint">এই একটা ছবিই লোগো, প্রোফাইল আর ব্যাকগ্রাউন্ড হিসেবে ব্যবহার হয়।</div>
   <input type="file" id="logo" accept="image/*"><button onclick="upLogo()">আপলোড</button> <button class="g" onclick="rmLogo()">ডিফল্ট</button></div>
  <div class="box"><h3>সাইট সেটিংস</h3><div id="sf_fields"></div><button onclick="saveSettings()">সেভ করুন</button></div>
@@ -75,6 +93,22 @@ function tab(n){[1,2,3].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+
 function srcChange(){['upload','link'].forEach(k=>$('s_'+k).style.display=$('f_src').value===k?'':'none')}
 const NEW_OPTS='<option value="upload">📤 ফাইল আপলোড (সর্বোচ্চ ৫০MB)</option><option value="link">🔗 সরাসরি লিংক</option>';
 const FIELDS=[['siteName','সাইট / চ্যানেলের নাম'],['verified','নীল টিক (ভেরিফাইড)','bool'],['welcome','স্বাগতম লেখা'],['listTitle','ফাইল তালিকার হেডিং'],['btnPrefix','বাটনের শুরুর লেখা (DOWNLOAD)'],['socialTitle','সোশ্যাল হেডিং'],['telegram','টেলিগ্রাম লিংক'],['youtube','ইউটিউব লিংক'],['facebook','ফেসবুক লিংক'],['promoText','প্রোমো বক্সের লেখা (খালি রাখলে লুকানো থাকবে)'],['promoBtnText','প্রোমো বাটনের লেখা'],['promoLink','প্রোমো বাটনের লিংক'],['footerPre','ফুটার শুরু'],['footerBrand','ফুটার ব্র্যান্ড'],['footerPost','ফুটার শেষ']];
+const CK=['colorAccent','colorBg','colorCard','colorText'];
+const PRESETS=[
+ {n:'হলুদ-কালো',c:['#fccb00','#000000','#000000','#ffffff']},
+ {n:'নীল',c:['#1e90ff','#000814','#001d3d','#ffffff']},
+ {n:'সবুজ',c:['#22c55e','#000000','#06130a','#ffffff']},
+ {n:'লাল',c:['#ef4444','#0b0000','#170505','#ffffff']},
+ {n:'বেগুনি',c:['#a855f7','#0a0010','#14061f','#ffffff']},
+ {n:'সাদা (লাইট)',c:['#2563eb','#f3f4f6','#ffffff','#111111']}];
+function setPreset(i){CK.forEach((k,j)=>$('c_'+k).value=PRESETS[i].c[j]);updPrev()}
+function updPrev(){const a=$('c_colorAccent').value,b=$('c_colorBg').value,c=$('c_colorCard').value,t=$('c_colorText').value;
+  const l=h=>{const x=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return(0.299*x[0]+0.587*x[1]+0.114*x[2])/255};
+  $('prev').style.background=b;$('prev').style.color=t;
+  $('prev').firstElementChild.style.cssText=`background:${c};border:2px solid ${a}`;
+  $('pv_t').style.color=a;$('pv_b').style.cssText=`background:${a};color:${l(a)>0.6?'#111':'#fff'}`}
+async function saveColors(){const b={};CK.forEach(k=>b[k]=$('c_'+k).value);
+  try{await api('PUT','/api/admin/settings',b);say('✅ কালার সেভ হয়েছে। সাইট রিফ্রেশ করে দেখুন')}catch(e){say(e.message,false)}}
 async function load(){
   try{D=await api('GET','/api/admin/data')}catch(e){return showLogin()}
   $('login').style.display='none';$('app').style.display='block';
@@ -89,7 +123,10 @@ async function load(){
   $('list').innerHTML=D.files.length?D.files.map((f,i)=>`<div class="row"><div class="t"><b>${esc(f.title)}</b><small>${f.type==='link'?'🔗 লিংক':'📨 টেলিগ্রাম'} · ⬇ ${f.downloads||0} · পাসওয়ার্ড: ${esc(f.password)}</small></div>
    <button class="g s" onclick="mv('${f.id}','up')" ${i?'':'disabled'}>▲</button><button class="g s" onclick="mv('${f.id}','down')" ${i<D.files.length-1?'':'disabled'}>▼</button>
    <button class="g s" onclick="cp('${f.id}')">📋</button><button class="s" onclick="edit('${f.id}')">✏️</button><button class="r s" onclick="del('${f.id}')">🗑</button></div>`).join(''):'<small>এখনো কোনো ফাইল নেই। স্টোরেজ চ্যানেলে ফাইল পাঠান।</small>';
-  if(!fieldsDone){fieldsDone=true;$('sf_fields').innerHTML=FIELDS.map(([k,l,t])=>t==='bool'?`<div class="chk"><input type="checkbox" id="st_${k}" ${D.settings[k]?'checked':''}><label>${l}</label></div><br>`:`<label>${l}</label><input id="st_${k}" value="${esc(D.settings[k])}">`).join('')}
+  if(!fieldsDone){fieldsDone=true;
+    $('sf_fields').innerHTML=FIELDS.map(([k,l,t])=>t==='bool'?`<div class="chk"><input type="checkbox" id="st_${k}" ${D.settings[k]?'checked':''}><label>${l}</label></div><br>`:`<label>${l}</label><input id="st_${k}" value="${esc(D.settings[k])}">`).join('');
+    $('presets').innerHTML=PRESETS.map((p,i)=>`<button onclick="setPreset(${i})"><i style="background:${p.c[0]}"></i><i style="background:${p.c[2]}"></i>${p.n}</button>`).join('');
+    CK.forEach((k,j)=>$('c_'+k).value=D.settings[k]||PRESETS[0].c[j]);updPrev()}
 }
 async function connectBot(){const b=$('bbtn');b.disabled=true;try{const r=await api('POST','/api/admin/bot',{token:$('b_tok').value});$('b_tok').value='';say('✅ বট কানেক্ট হয়েছে: @'+r.username);fieldsDone=false;await load()}catch(e){say(e.message,false)}b.disabled=false}
 async function disconnectBot(){if(!confirm('বট ডিসকানেক্ট করবেন?'))return;await api('DELETE','/api/admin/bot');say('ডিসকানেক্ট হয়েছে');load()}

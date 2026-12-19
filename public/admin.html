@@ -9,8 +9,8 @@ h1{font-size:20px;color:#fccb00;margin:6px 0}h3{margin:6px 0;color:#fccb00}
 input,select,textarea{width:100%;padding:11px;margin:5px 0 10px;background:#0b0b0b;color:#fff;border:1px solid #333;border-radius:8px;font-size:15px}
 label{font-size:13px;color:#aaa}
 button{background:#fccb00;color:#111;border:0;border-radius:8px;padding:11px 16px;font-weight:700;font-size:14px;cursor:pointer}
-button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}button.s{padding:7px 10px}
-.tabs{display:flex;gap:8px;margin:10px 0}.tabs button{flex:1;background:#222;color:#fff}.tabs button.on{background:#fccb00;color:#111}
+button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}button.s{padding:7px 10px}button:disabled{opacity:.4}
+.tabs{display:flex;gap:8px;margin:10px 0}.tabs button{flex:1;background:#222;color:#fff;padding:11px 4px}.tabs button.on{background:#fccb00;color:#111}
 .row{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid #262626}
 .row .t{flex:1;min-width:0}.row .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row small{color:#888}
 .top{display:flex;justify-content:space-between;align-items:center}
@@ -18,6 +18,7 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
 .stat{display:flex;gap:8px}.stat div{flex:1;background:#0b0b0b;border-radius:8px;padding:10px;text-align:center}.stat b{display:block;font-size:22px;color:#fccb00}
 .warn{background:#3b2f00;border:1px solid #6b5600;border-radius:8px;padding:10px;font-size:13px;margin:8px 0}
 .chk{display:flex;gap:8px;align-items:center}.chk input{width:auto;margin:0}
+.st{padding:8px 0;font-size:15px}ol{padding-left:20px;line-height:1.7;font-size:14px;color:#ccc}
 </style></head><body><div class="w">
 <div id="login" class="box" style="display:none;margin-top:60px"><h1>🔐 Admin Login</h1>
 <input id="pw" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter')login()">
@@ -25,21 +26,30 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
 <div id="app" style="display:none">
 <div class="top"><h1>⚙️ CODEX AYAT Admin</h1><div><a href="/" target="_blank"><button class="g s">Site</button></a> <button class="g s" onclick="logout()">Logout</button></div></div>
 <div id="warns"></div><div id="msg" class="msg"></div>
-<div class="tabs"><button id="t1" class="on" onclick="tab(1)">📁 Files</button><button id="t2" onclick="tab(2)">🎨 Settings</button></div>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">📁 Files</button><button id="t3" onclick="tab(3)">🤖 Bot</button><button id="t2" onclick="tab(2)">🎨 Settings</button></div>
 <div id="p1">
  <div class="stat"><div><b id="sf">0</b>Files</div><div><b id="sd">0</b>Downloads</div></div>
  <div class="box"><h3 id="ft">➕ Notun File</h3>
+  <small style="color:#888">Storage channel e file upload/forward korle automatic ekhane chole ashe. Ekhane theke o upload kora jay.</small><br><br>
   <label>Title (button e "DOWNLOAD ..." hisebe dekhabe)</label><input id="f_title" placeholder="OB56 SENSI GENERATOR">
   <label>Password (file page e dekhabe)</label><input id="f_pass" value="NO">
   <label>Note (optional)</label><textarea id="f_note" rows="2"></textarea>
   <label>File source</label>
-  <select id="f_src" onchange="srcChange()"><option value="upload">📤 File upload (max 50MB, Telegram e save hobe)</option><option value="fileid">🆔 Telegram file_id (boro file er jonno)</option><option value="link">🔗 Direct link</option></select>
+  <select id="f_src" onchange="srcChange()"></select>
   <div id="s_upload"><input type="file" id="f_file"></div>
-  <div id="s_fileid" style="display:none"><input id="f_fid" placeholder="document:BQACAgUAAx... (bot ke file pathale ID pabe)"></div>
   <div id="s_link" style="display:none"><input id="f_url" placeholder="https://..."></div>
   <button onclick="saveFile()" id="fbtn">Add File</button> <button class="g" id="fcancel" style="display:none" onclick="resetForm()">Cancel</button>
  </div>
  <div class="box"><h3>Sob Files</h3><div id="list"></div></div>
+</div>
+<div id="p3" style="display:none">
+ <div class="box"><h3>🤖 Bot Connect</h3><div id="bst" class="st"></div>
+  <label>Bot Token (@BotFather theke)</label><input id="b_tok" placeholder="123456789:AAH..." autocomplete="off">
+  <button onclick="connectBot()" id="bbtn">Connect Bot</button> <button class="g" onclick="disconnectBot()">Disconnect</button></div>
+ <div class="box"><h3>📦 Storage Channel</h3>
+  <ol><li>Ekta <b>private channel</b> banao.</li><li>Channel Settings → Administrators → bot ke <b>Admin</b> banao (sob permission on).</li><li>Channel e file <b>upload ba forward</b> koro, website e automatic add hobe.</li><li>Title/password/order ei panel er Files tab theke change korte parba.</li></ol>
+  <small style="color:#888">Bot admin howar por connect na dekhale channel e ekta post koro.</small><br><br>
+  <button class="g" onclick="restore()">♻️ Channel backup theke restore</button> <button class="g" onclick="backupNow()">💾 Backup now</button></div>
 </div>
 <div id="p2" style="display:none">
  <div class="box"><h3>Logo / Profile Pic / Background</h3><small style="color:#888">Ei ekta pic i logo, profile ar background hishebe use hoy.</small>
@@ -47,55 +57,60 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
  <div class="box"><h3>Site Settings</h3><div id="sf_fields"></div><button onclick="saveSettings()">Save Settings</button></div>
 </div></div></div>
 <script>
-const $=id=>document.getElementById(id);let D=null,editId=null;
+const $=id=>document.getElementById(id);let D=null,editId=null,first=true;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function say(t,ok=true){const m=$('msg');m.className='msg '+(ok?'ok':'er');m.textContent=t;setTimeout(()=>m.className='msg',4000);window.scrollTo(0,0)}
+function say(t,ok=true){const m=$('msg');m.className='msg '+(ok?'ok':'er');m.textContent=t;setTimeout(()=>m.className='msg',4500);window.scrollTo(0,0)}
 async function api(method,url,body){
   const o={method};if(body instanceof FormData)o.body=body;else if(body){o.headers={'content-type':'application/json'};o.body=JSON.stringify(body)}
   const r=await fetch(url,o);const j=await r.json().catch(()=>({}));
   if(r.status===401&&!url.includes('login')){showLogin();throw new Error('Login koro')}
   if(!r.ok)throw new Error(j.error||'Error');return j}
 function showLogin(){$('login').style.display='block';$('app').style.display='none'}
-async function login(){try{await api('POST','/api/admin/login',{password:$('pw').value});load()}catch(e){const m=$('lm');m.className='msg er';m.textContent=e.message}}
+async function login(){try{await api('POST','/api/admin/login',{password:$('pw').value});first=true;load()}catch(e){const m=$('lm');m.className='msg er';m.textContent=e.message}}
 async function logout(){await api('POST','/api/admin/logout');showLogin()}
-function tab(n){$('p1').style.display=n==1?'':'none';$('p2').style.display=n==2?'':'none';$('t1').className=n==1?'on':'';$('t2').className=n==2?'on':''}
-function srcChange(){['upload','fileid','link'].forEach(k=>$('s_'+k).style.display=$('f_src').value===k?'':'none')}
-const FIELDS=[['siteName','Site / Channel name'],['verified','Blue tick (verified)','bool'],['welcome','Welcome text'],['listTitle','File list heading'],['btnPrefix','Button prefix (DOWNLOAD)'],['socialTitle','Social heading'],['telegram','Telegram link'],['youtube','YouTube link'],['facebook','Facebook link'],['promoText','Promo box text (khali rakhle hide)'],['promoBtnText','Promo button text'],['promoLink','Promo button link'],['footerPre','Footer pre'],['footerBrand','Footer brand'],['footerPost','Footer post'],['botUsername','Bot username override (optional, @ chara)']];
+function tab(n){[1,2,3].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''})}
+function srcChange(){['upload','link'].forEach(k=>$('s_'+k).style.display=$('f_src').value===k?'':'none')}
+const NEW_OPTS='<option value="upload">📤 File upload (max 50MB)</option><option value="link">🔗 Direct link</option>';
+const FIELDS=[['siteName','Site / Channel name'],['verified','Blue tick (verified)','bool'],['welcome','Welcome text'],['listTitle','File list heading'],['btnPrefix','Button prefix (DOWNLOAD)'],['socialTitle','Social heading'],['telegram','Telegram link'],['youtube','YouTube link'],['facebook','Facebook link'],['promoText','Promo box text (khali rakhle hide)'],['promoBtnText','Promo button text'],['promoLink','Promo button link'],['footerPre','Footer pre'],['footerBrand','Footer brand'],['footerPost','Footer post']];
 async function load(){
   try{D=await api('GET','/api/admin/data')}catch(e){return showLogin()}
   $('login').style.display='none';$('app').style.display='block';
-  let w='';
-  if(!D.bot.token)w+='<div class="warn">⚠️ BOT_TOKEN set kora nai. Telegram delivery kaj korbe na.</div>';
-  else if(!D.bot.username)w+='<div class="warn">⚠️ Bot username pawa jayni. BOT_TOKEN thik ache kina check koro.</div>';
-  if(!D.bot.storage)w+='<div class="warn">ℹ️ TG_STORAGE_CHAT_ID set nai, tai direct upload kaj korbe na (file_id/link kaj korbe).</div>';
-  if(!D.bot.mongo)w+='<div class="warn">⚠️ MONGODB_URI nai. Render free te restart hole sob data mushe jabe. MongoDB Atlas free URI dao.</div>';
+  const B=D.bot;let w='';
+  if(!B.token)w+='<div class="warn">⚠️ Bot connect kora nai. 🤖 Bot tab e token dao.</div>';
+  else if(!B.channel)w+='<div class="warn">⚠️ Storage channel connect hoyni. Bot ke channel e admin banao, tarpor channel e ekta post koro.</div>';
   $('warns').innerHTML=w;
+  $('bst').innerHTML=`<div>🤖 Bot: ${B.token?'✅ @'+esc(B.username):'❌ connect hoyni'}</div><div>📦 Channel: ${B.channel?'✅ '+esc(B.channelTitle||'connected'):'❌ connect hoyni'}</div><div>💾 Last backup: ${B.lastBackup?new Date(B.lastBackup).toLocaleString():'—'}</div>`;
+  if(first){first=false;if(!B.token||!B.channel)tab(3)}
   $('sf').textContent=D.files.length;$('sd').textContent=D.files.reduce((a,f)=>a+(f.downloads||0),0);
+  if(!editId&&!$('f_src').options.length){$('f_src').innerHTML=NEW_OPTS;srcChange()}
   $('list').innerHTML=D.files.length?D.files.map((f,i)=>`<div class="row"><div class="t"><b>${esc(f.title)}</b><small>${f.type==='link'?'🔗 link':'📨 telegram'} · ⬇ ${f.downloads||0} · pass: ${esc(f.password)}</small></div>
    <button class="g s" onclick="mv('${f.id}','up')" ${i?'':'disabled'}>▲</button><button class="g s" onclick="mv('${f.id}','down')" ${i<D.files.length-1?'':'disabled'}>▼</button>
-   <button class="g s" onclick="cp('${f.id}')">📋</button><button class="s" onclick="edit('${f.id}')">✏️</button><button class="r s" onclick="del('${f.id}')">🗑</button></div>`).join(''):'<small>Kono file nai</small>';
+   <button class="g s" onclick="cp('${f.id}')">📋</button><button class="s" onclick="edit('${f.id}')">✏️</button><button class="r s" onclick="del('${f.id}')">🗑</button></div>`).join(''):'<small>Kono file nai. Storage channel e file pathao.</small>';
   $('sf_fields').innerHTML=FIELDS.map(([k,l,t])=>t==='bool'?`<div class="chk"><input type="checkbox" id="st_${k}" ${D.settings[k]?'checked':''}><label>${l}</label></div><br>`:`<label>${l}</label><input id="st_${k}" value="${esc(D.settings[k])}">`).join('');
 }
+async function connectBot(){const b=$('bbtn');b.disabled=true;try{const r=await api('POST','/api/admin/bot',{token:$('b_tok').value});$('b_tok').value='';say('✅ Bot connected: @'+r.username);await load()}catch(e){say(e.message,false)}b.disabled=false}
+async function disconnectBot(){if(!confirm('Bot disconnect korbe?'))return;await api('DELETE','/api/admin/bot');say('Disconnected');load()}
+async function restore(){try{const r=await api('POST','/api/admin/restore');say('✅ Restore hoyeche, files: '+r.files);load()}catch(e){say(e.message,false)}}
+async function backupNow(){try{await api('POST','/api/admin/backup');say('✅ Backup hoyeche');load()}catch(e){say(e.message,false)}}
 function cp(id){const u=location.origin+'/f/'+id;navigator.clipboard?.writeText(u);say('Link copy hoyeche: '+u)}
 function edit(id){const f=D.files.find(x=>x.id===id);editId=id;$('f_title').value=f.title;$('f_pass').value=f.password;$('f_note').value=f.note||'';
-  $('f_src').innerHTML='<option value="keep">✅ Ager source rakho</option><option value="upload">📤 Notun file upload</option><option value="fileid">🆔 Telegram file_id</option><option value="link">🔗 Direct link</option>';
+  $('f_src').innerHTML='<option value="keep">✅ Ager source rakho</option>'+NEW_OPTS;
   $('f_src').value='keep';srcChange();$('ft').textContent='✏️ Edit File';$('fbtn').textContent='Save Changes';$('fcancel').style.display='';window.scrollTo(0,0)}
-function resetForm(){editId=null;['f_title','f_note','f_fid','f_url'].forEach(i=>$(i).value='');$('f_pass').value='NO';$('f_file').value='';
-  $('f_src').innerHTML='<option value="upload">📤 File upload (max 50MB, Telegram e save hobe)</option><option value="fileid">🆔 Telegram file_id (boro file er jonno)</option><option value="link">🔗 Direct link</option>';
-  srcChange();$('ft').textContent='➕ Notun File';$('fbtn').textContent='Add File';$('fcancel').style.display='none'}
+function resetForm(){editId=null;['f_title','f_note','f_url'].forEach(i=>$(i).value='');$('f_pass').value='NO';$('f_file').value='';
+  $('f_src').innerHTML=NEW_OPTS;srcChange();$('ft').textContent='➕ Notun File';$('fbtn').textContent='Add File';$('fcancel').style.display='none'}
 async function saveFile(){
   const fd=new FormData();fd.append('title',$('f_title').value);fd.append('password',$('f_pass').value);fd.append('note',$('f_note').value);
-  const s=$('f_src').value;fd.append('source',s);fd.append('fileId',$('f_fid').value);fd.append('url',$('f_url').value);
+  const s=$('f_src').value;fd.append('source',s);fd.append('url',$('f_url').value);
   if(s==='upload'&&$('f_file').files[0])fd.append('file',$('f_file').files[0]);
   const b=$('fbtn');b.disabled=true;b.textContent='Wait...';
   try{await api(editId?'PUT':'POST','/api/admin/files'+(editId?'/'+editId:''),fd);say('✅ Save hoyeche');resetForm();await load()}
   catch(e){say(e.message,false)}b.disabled=false;b.textContent=editId?'Save Changes':'Add File'}
-async function del(id){if(!confirm('Delete korbe?'))return;await api('DELETE','/api/admin/files/'+id);load()}
+async function del(id){if(!confirm('Website theke delete korbe?'))return;await api('DELETE','/api/admin/files/'+id);load()}
 async function mv(id,dir){await api('POST','/api/admin/files/'+id+'/move',{dir});load()}
 async function saveSettings(){const b={};FIELDS.forEach(([k,,t])=>b[k]=t==='bool'?$('st_'+k).checked:$('st_'+k).value);
   try{await api('PUT','/api/admin/settings',b);say('✅ Settings save hoyeche')}catch(e){say(e.message,false)}}
 async function upLogo(){const f=$('logo').files[0];if(!f)return say('Image select koro',false);const fd=new FormData();fd.append('logo',f);
   try{await api('POST','/api/admin/logo',fd);say('✅ Logo update hoyeche')}catch(e){say(e.message,false)}}
 async function rmLogo(){await api('DELETE','/api/admin/logo');say('Default logo')}
-load();
+load();setInterval(()=>{if($('app').style.display==='block'&&!editId)load()},30000);
 </script></body></html>

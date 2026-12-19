@@ -1,6 +1,8 @@
 <!doctype html><html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>অ্যাডমিন প্যানেল</title><meta name="robots" content="noindex">
+<link rel="manifest" href="/admin.webmanifest"><meta name="theme-color" content="#fccb00">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b0b;color:#eee;font-family:system-ui,'Noto Sans Bengali',sans-serif}
 .w{max-width:720px;margin:0 auto;padding:12px}
@@ -8,6 +10,7 @@ h1{font-size:20px;color:#fccb00;margin:6px 0}h3{margin:6px 0;color:#fccb00}
 .box{background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:14px;margin:12px 0}
 input,select,textarea{width:100%;padding:11px;margin:5px 0 10px;background:#0b0b0b;color:#fff;border:1px solid #333;border-radius:8px;font-size:15px}
 input[type=color]{height:46px;padding:3px;cursor:pointer}
+input[type=range]{padding:0;accent-color:#fccb00}
 label{font-size:13px;color:#aaa}
 button{background:#fccb00;color:#111;border:0;border-radius:8px;padding:11px 16px;font-weight:700;font-size:14px;cursor:pointer}
 button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}button.s{padding:7px 10px}button:disabled{opacity:.4}
@@ -32,7 +35,7 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
 <input id="pw" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড" onkeydown="if(event.key==='Enter')login()">
 <button onclick="login()">লগইন</button><div id="lm" class="msg"></div></div>
 <div id="app" style="display:none">
-<div class="top"><h1>⚙️ CODEX AYAT অ্যাডমিন</h1><div><a href="/" target="_blank"><button class="g s">সাইট</button></a> <button class="g s" onclick="logout()">লগআউট</button></div></div>
+<div class="top"><h1>⚙️ CODEX AYAT অ্যাডমিন</h1><div><button class="s" id="inst" style="display:none" onclick="installApp()">📲 ইনস্টল</button> <a href="/" target="_blank"><button class="g s">সাইট</button></a> <button class="g s" onclick="logout()">লগআউট</button></div></div>
 <div id="warns"></div><div id="msg" class="msg"></div>
 <div class="tabs"><button id="t1" class="on" onclick="tab(1)">📁 ফাইল</button><button id="t3" onclick="tab(3)">🤖 বট</button><button id="t2" onclick="tab(2)">🎨 সেটিংস</button></div>
 <div id="p1">
@@ -62,6 +65,16 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
   <button class="g" onclick="restore()">♻️ চ্যানেলের ব্যাকআপ থেকে ফিরিয়ে আনুন</button> <button class="g" onclick="backupNow()">💾 এখনই ব্যাকআপ</button></div>
 </div>
 <div id="p2" style="display:none">
+ <div class="box"><h3>🎵 ব্যাকগ্রাউন্ড মিউজিক</h3>
+  <div class="chk"><input type="checkbox" id="m_on"><label>ওয়েবসাইটে মিউজিক চালু (অন)</label></div><br>
+  <label>ভলিউম: <b id="m_vv">50</b>%</label><input type="range" id="m_vol" min="0" max="100" value="50" oninput="$('m_vv').textContent=this.value">
+  <label>মিউজিক ফাইল আপলোড (MP3, সর্বোচ্চ ২০MB, স্টোরেজ চ্যানেলে সেভ হবে)</label>
+  <input type="file" id="m_file" accept="audio/*"><button onclick="upMusic()" id="mbtn">📤 আপলোড</button> <button class="r" onclick="rmMusic()">🗑 ফাইল মুছুন</button>
+  <div class="hint" id="m_cur" style="margin:8px 0"></div>
+  <label>অথবা সরাসরি মিউজিক লিংক (https://...mp3)</label><input id="m_url" placeholder="https://...">
+  <audio id="m_prev" controls preload="none" style="width:100%;margin:6px 0 12px"></audio>
+  <button onclick="saveMusic()">মিউজিক সেটিংস সেভ করুন</button>
+  <div class="hint" style="margin-top:10px">ব্রাউজার নিজে থেকে শব্দ চালাতে দেয় না, তাই ভিজিটর প্রথমবার স্ক্রিনে ট্যাপ করলে মিউজিক শুরু হবে। সাইটের কোণায় ডানদিকে নিচে 🔊 বাটনে ভিজিটর নিজেও অন/অফ করতে পারবে।</div></div>
  <div class="box"><h3>🎨 ওয়েবসাইটের কালার</h3>
   <div class="hint">৪টা কালার দিয়ে পুরো সাইটের রং বদলায়। রেডিমেড থিম বেছে নিন বা নিজে কালার সিলেক্ট করুন, তারপর সেভ চাপুন।</div>
   <div class="presets" id="presets"></div>
@@ -73,13 +86,17 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
    <div><label>লেখার কালার</label><input type="color" id="c_colorText" oninput="updPrev()"></div>
   </div>
   <button onclick="saveColors()">কালার সেভ করুন</button> <button class="g" onclick="setPreset(0)">ডিফল্টে ফিরুন</button></div>
- <div class="box"><h3>লোগো / প্রোফাইল ছবি / ব্যাকগ্রাউন্ড</h3><div class="hint">এই একটা ছবিই লোগো, প্রোফাইল আর ব্যাকগ্রাউন্ড হিসেবে ব্যবহার হয়।</div>
+ <div class="box"><h3>লোগো / প্রোফাইল ছবি</h3><div class="hint">এই ছবিটা প্রোফাইল সার্কেল আর সাইটের আইকনে বসবে।</div>
   <input type="file" id="logo" accept="image/*"><button onclick="upLogo()">আপলোড</button> <button class="g" onclick="rmLogo()">ডিফল্ট</button></div>
  <div class="box"><h3>সাইট সেটিংস</h3><div id="sf_fields"></div><button onclick="saveSettings()">সেভ করুন</button></div>
 </div></div></div>
 <script>
-const $=id=>document.getElementById(id);let D=null,editId=null,first=true,fieldsDone=false;
+const $=id=>document.getElementById(id);let D=null,editId=null,first=true,fieldsDone=false,deferred=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/admin-sw.js',{scope:'/admin'}).catch(()=>{});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst').style.display=''});
+window.addEventListener('appinstalled',()=>{$('inst').style.display='none'});
+async function installApp(){if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('inst').style.display='none'}
 function say(t,ok=true){const m=$('msg');m.className='msg '+(ok?'ok':'er');m.textContent=t;setTimeout(()=>m.className='msg',5000);window.scrollTo(0,0)}
 async function api(method,url,body){
   const o={method};if(body instanceof FormData)o.body=body;else if(body){o.headers={'content-type':'application/json'};o.body=JSON.stringify(body)}
@@ -109,6 +126,15 @@ function updPrev(){const a=$('c_colorAccent').value,b=$('c_colorBg').value,c=$('
   $('pv_t').style.color=a;$('pv_b').style.cssText=`background:${a};color:${l(a)>0.6?'#111':'#fff'}`}
 async function saveColors(){const b={};CK.forEach(k=>b[k]=$('c_'+k).value);
   try{await api('PUT','/api/admin/settings',b);say('✅ কালার সেভ হয়েছে। সাইট রিফ্রেশ করে দেখুন')}catch(e){say(e.message,false)}}
+function updMusicUi(){const s=D.settings;
+  $('m_cur').textContent=s.musicName?('বর্তমান ফাইল: 🎵 '+s.musicName):'কোনো মিউজিক ফাইল আপলোড করা নেই';
+  const src=s.musicName?('/music?v='+(s.musicVer||0)):(s.musicUrl||'');
+  const p=$('m_prev');if(p.getAttribute('data-src')!==src){p.setAttribute('data-src',src);if(src)p.src=src;else p.removeAttribute('src')}}
+async function saveMusic(){try{await api('PUT','/api/admin/settings',{musicOn:$('m_on').checked,musicVolume:$('m_vol').value,musicUrl:$('m_url').value});say('✅ মিউজিক সেটিংস সেভ হয়েছে');load()}catch(e){say(e.message,false)}}
+async function upMusic(){const f=$('m_file').files[0];if(!f)return say('একটা মিউজিক ফাইল সিলেক্ট করুন',false);
+  const fd=new FormData();fd.append('music',f);const b=$('mbtn');b.disabled=true;b.textContent='অপেক্ষা করুন...';
+  try{await api('POST','/api/admin/music',fd);$('m_file').value='';say('✅ মিউজিক আপলোড হয়েছে। সেটিংস সেভ করতে ভুলবেন না');await load()}catch(e){say(e.message,false)}b.disabled=false;b.textContent='📤 আপলোড'}
+async function rmMusic(){if(!confirm('মিউজিক ফাইল মুছবেন?'))return;try{await api('DELETE','/api/admin/music');say('মিউজিক ফাইল মুছে ফেলা হয়েছে');load()}catch(e){say(e.message,false)}}
 async function load(){
   try{D=await api('GET','/api/admin/data')}catch(e){return showLogin()}
   $('login').style.display='none';$('app').style.display='block';
@@ -126,7 +152,9 @@ async function load(){
   if(!fieldsDone){fieldsDone=true;
     $('sf_fields').innerHTML=FIELDS.map(([k,l,t])=>t==='bool'?`<div class="chk"><input type="checkbox" id="st_${k}" ${D.settings[k]?'checked':''}><label>${l}</label></div><br>`:`<label>${l}</label><input id="st_${k}" value="${esc(D.settings[k])}">`).join('');
     $('presets').innerHTML=PRESETS.map((p,i)=>`<button onclick="setPreset(${i})"><i style="background:${p.c[0]}"></i><i style="background:${p.c[2]}"></i>${p.n}</button>`).join('');
-    CK.forEach((k,j)=>$('c_'+k).value=D.settings[k]||PRESETS[0].c[j]);updPrev()}
+    CK.forEach((k,j)=>$('c_'+k).value=D.settings[k]||PRESETS[0].c[j]);updPrev();
+    $('m_on').checked=!!D.settings.musicOn;$('m_vol').value=D.settings.musicVolume||50;$('m_vv').textContent=D.settings.musicVolume||50;$('m_url').value=D.settings.musicUrl||''}
+  updMusicUi();
 }
 async function connectBot(){const b=$('bbtn');b.disabled=true;try{const r=await api('POST','/api/admin/bot',{token:$('b_tok').value});$('b_tok').value='';say('✅ বট কানেক্ট হয়েছে: @'+r.username);fieldsDone=false;await load()}catch(e){say(e.message,false)}b.disabled=false}
 async function disconnectBot(){if(!confirm('বট ডিসকানেক্ট করবেন?'))return;await api('DELETE','/api/admin/bot');say('ডিসকানেক্ট হয়েছে');load()}
@@ -153,5 +181,5 @@ async function saveSettings(){const b={};FIELDS.forEach(([k,,t])=>b[k]=t==='bool
 async function upLogo(){const f=$('logo').files[0];if(!f)return say('একটা ছবি সিলেক্ট করুন',false);const fd=new FormData();fd.append('logo',f);
   try{await api('POST','/api/admin/logo',fd);say('✅ লোগো আপডেট হয়েছে')}catch(e){say(e.message,false)}}
 async function rmLogo(){await api('DELETE','/api/admin/logo');say('ডিফল্ট লোগো সেট হয়েছে')}
-load();setInterval(()=>{if($('app').style.display==='block'&&!editId)load()},30000);
+load();setInterval(()=>{if($('app').style.display==='block'&&!editId&&document.activeElement.tagName!=='INPUT')load()},30000);
 </script></body></html>

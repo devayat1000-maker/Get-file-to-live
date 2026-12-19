@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CODEX AYAT - Official Files</title>
+<link rel="icon" href="/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css"></head><body>
+<div class="wrap"><div class="card" id="card"><div class="empty">Loading...</div></div><div class="powered" id="pw"></div></div>
+<script>
+const DL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM4 19h16v2H4z"/></svg>';
+const TICK='<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1e90ff"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('/api/public').then(r=>r.json()).then(({settings:s,files})=>{
+  document.documentElement.style.setProperty('--logo',`url("${s.logo}")`);
+  document.title=s.siteName+' - Official Files';
+  const social=(u,c,t,ic)=>u?`<a class="btn sm ${c}" href="${esc(u)}" target="_blank" rel="noopener">${ic} ${t}</a>`:'';
+  document.getElementById('card').innerHTML=`
+   <div class="name">${esc(s.siteName)}${s.verified?TICK:''}</div>
+   <img class="avatar" src="${esc(s.logo)}" alt="">
+   <div class="welcome">${esc(s.welcome)}</div>
+   <div class="sec">${esc(s.listTitle)}</div>
+   ${files.length?files.map(f=>`<a class="btn" href="/f/${f.id}">${DL}<span>${esc(s.btnPrefix)} ${esc(f.title)}</span></a>`).join(''):'<div class="empty">Ekhono kono file nai.</div>'}
+   <div class="sec" style="margin-top:22px">${esc(s.socialTitle)}</div>
+   ${social(s.telegram,'tgb','Join Now Telegram','✈️')}${social(s.youtube,'ytb','Subscribe Now YouTube','▶️')}${social(s.facebook,'fbb','Follow Now Facebook','f')}`;
+  document.getElementById('pw').innerHTML=`${esc(s.footerPre)} <b>${esc(s.footerBrand)}</b> ${esc(s.footerPost)}`;
+}).catch(()=>document.getElementById('card').innerHTML='<div class="empty">Load hoyni, abar try koro.</div>');
+</script></body></html>

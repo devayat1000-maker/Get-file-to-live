@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download</title><link rel="icon" href="/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css"></head><body>
+<div class="wrap"><div class="card" id="card"><div class="empty">Loading...</div></div><div class="powered" id="pw"></div></div>
+<script>
+const DL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM4 19h16v2H4z"/></svg>';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const id=location.pathname.split('/').pop();
+fetch('/api/file/'+encodeURIComponent(id)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(({settings:s,file:f})=>{
+  document.documentElement.style.setProperty('--logo',`url("${s.logo}")`);
+  document.title=f.title+' - '+s.siteName;
+  document.getElementById('card').innerHTML=`
+   <div class="name" style="font-size:24px">≠${esc(s.siteName)}</div>
+   <div class="ftitle">${esc(f.title)}</div>
+   <div class="pw"><b>Password:</b> <span>${esc(f.password)}</span></div>
+   <a class="btn" href="/go/${f.id}">${DL}<span>${esc(s.btnPrefix)} ${esc(f.title)}</span></a>
+   ${f.note?`<p class="note">${esc(f.note)}</p>`:''}
+   ${s.promoText?`<div class="promo">${esc(s.promoText)}<br>${s.promoLink?`<a class="pbtn" href="${esc(s.promoLink)}" target="_blank" rel="noopener">${esc(s.promoBtnText)}</a>`:''}</div>`:''}
+   <a class="back" href="/">← Sob file dekho</a>`;
+  document.getElementById('pw').innerHTML=`${esc(s.footerPre)} <b>${esc(s.footerBrand)}</b> ${esc(s.footerPost)}`;
+}).catch(()=>document.getElementById('card').innerHTML='<div class="empty">File paoa jayni.<br><a class="back" href="/">← Home</a></div>');
+</script></body></html>

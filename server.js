@@ -46,19 +46,19 @@ function save(doBackup = true) { saveLocal(); if (doBackup) scheduleBackup(); }
 
 /* ---------- telegram ---------- */
 async function api(method, body, token = TOKEN) {
-  if (!token) throw new Error('Bot token set kora nai');
+  if (!token) throw new Error('বট টোকেন সেট করা নেই');
   const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {})
   });
   const j = await r.json();
-  if (!j.ok) throw new Error(j.description || 'Telegram error');
+  if (!j.ok) throw new Error(j.description || 'টেলিগ্রাম এরর');
   return j.result;
 }
 async function apiForm(method, form) {
-  if (!TOKEN) throw new Error('Bot token set kora nai');
+  if (!TOKEN) throw new Error('বট টোকেন সেট করা নেই');
   const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', body: form });
   const j = await r.json();
-  if (!j.ok) throw new Error(j.description || 'Telegram error');
+  if (!j.ok) throw new Error(j.description || 'টেলিগ্রাম এরর');
   return j.result;
 }
 const publicUrl = () => ENV_URL || db.bot.publicUrl || '';
@@ -70,7 +70,7 @@ async function backup() {
   if (!TOKEN || !b.storageChat) return;
   const snap = JSON.stringify({ v: 1, settings: db.settings, files: db.files, savedAt: Date.now() });
   const mk = () => new Blob([snap], { type: 'application/json' });
-  const cap = '🗄 CODEX AYAT backup (eta delete koro na)';
+  const cap = '🗄 CODEX AYAT ব্যাকআপ (এটা ডিলিট করবেন না)';
   if (b.backupMsgId) {
     try {
       const f = new FormData();
@@ -89,10 +89,10 @@ async function backup() {
 }
 async function restore() {
   const b = db.bot;
-  if (!TOKEN || !b.storageChat) throw new Error('Age bot connect koro ar channel e bot ke admin banao');
+  if (!TOKEN || !b.storageChat) throw new Error('আগে বট কানেক্ট করুন আর চ্যানেলে বটকে অ্যাডমিন করুন');
   const c = await api('getChat', { chat_id: b.storageChat });
   const pm = c.pinned_message, d = pm && pm.document;
-  if (!d || d.file_name !== BACKUP_NAME) throw new Error('Channel e kono backup paoa jayni');
+  if (!d || d.file_name !== BACKUP_NAME) throw new Error('চ্যানেলে কোনো ব্যাকআপ পাওয়া যায়নি');
   const f = await api('getFile', { file_id: d.file_id });
   const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${f.file_path}`);
   const snap = await r.json();
@@ -115,8 +115,8 @@ async function startBot(origin) {
 }
 
 async function tgUpload(buf, name, caption) {
-  if (!TOKEN) throw new Error('Age Bot tab theke bot connect koro');
-  if (!db.bot.storageChat) throw new Error('Storage channel connect hoyni. Bot ke channel e admin banao');
+  if (!TOKEN) throw new Error('আগে বট ট্যাব থেকে বট কানেক্ট করুন');
+  if (!db.bot.storageChat) throw new Error('স্টোরেজ চ্যানেল কানেক্ট হয়নি। বটকে চ্যানেলে অ্যাডমিন করুন');
   const f = new FormData();
   f.append('chat_id', String(db.bot.storageChat));
   f.append('caption', MARK + (caption || ''));
@@ -165,7 +165,7 @@ async function onUpdate(u) {
       saveLocal();
       if (!db.files.length) await restore().catch(() => {});
       if (mc.old_chat_member.status !== 'administrator') {
-        await api('sendMessage', { chat_id: mc.chat.id, text: '✅ CODEX AYAT bot connected. Ekhon ei channel e file upload/forward korle website e automatic add hobe.' }).catch(() => {});
+        await api('sendMessage', { chat_id: mc.chat.id, text: '✅ CODEX AYAT বট কানেক্ট হয়েছে। এখন এই চ্যানেলে ফাইল আপলোড/ফরওয়ার্ড করলে ওয়েবসাইটে নিজে থেকে যোগ হবে।' }).catch(() => {});
       }
       scheduleBackup();
     } else if ((st === 'left' || st === 'kicked') && mc.chat.id === b.storageChat) {
@@ -200,17 +200,17 @@ async function onUpdate(u) {
     const p = (text.split(' ')[1] || '');
     if (p.startsWith('f_')) {
       const f = db.files.find(x => x.id === p.slice(2));
-      if (!f) return api('sendMessage', { chat_id: chat, text: '❌ File paoa jayni. Website theke abar try koro.' });
+      if (!f) return api('sendMessage', { chat_id: chat, text: '❌ ফাইল পাওয়া যায়নি। ওয়েবসাইট থেকে আবার চেষ্টা করুন।' });
       await deliver(chat, f);
       f.downloads = (f.downloads || 0) + 1; save(false);
       return;
     }
     const s = db.settings, url = publicUrl();
     return api('sendMessage', {
-      chat_id: chat, text: `👋 ${s.siteName} official file bot e swagotom!\nFile nite website theke download button e click koro.`,
+      chat_id: chat, text: `👋 ${s.siteName} অফিশিয়াল ফাইল বটে স্বাগতম!\nফাইল পেতে ওয়েবসাইটের ডাউনলোড বাটনে ক্লিক করুন।`,
       reply_markup: { inline_keyboard: [[
-        ...(url ? [{ text: '🌐 Website', url }] : []),
-        ...(s.telegram ? [{ text: 'Telegram', url: s.telegram }] : [])
+        ...(url ? [{ text: '🌐 ওয়েবসাইট', url }] : []),
+        ...(s.telegram ? [{ text: 'টেলিগ্রাম', url: s.telegram }] : [])
       ]].filter(r => r.length) }
     });
   }
@@ -229,7 +229,7 @@ function getCookie(req, n) {
   const m = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith(n + '='));
   return m ? decodeURIComponent(m.slice(n.length + 1)) : '';
 }
-const auth = (req, res, next) => valid(getCookie(req, 'adm')) ? next() : res.status(401).json({ error: 'Login koro' });
+const auth = (req, res, next) => valid(getCookie(req, 'adm')) ? next() : res.status(401).json({ error: 'আগে লগইন করুন' });
 const tries = {};
 
 /* ---------- app ---------- */
@@ -266,12 +266,12 @@ app.get('/go/:id', (req, res) => {
 
 /* admin */
 app.post('/api/admin/login', jsonBody, (req, res) => {
-  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Render e ADMIN_PASSWORD env set koro' });
+  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Render এ ADMIN_PASSWORD সেট করুন' });
   const ip = req.headers['x-forwarded-for'] || req.ip;
   const t = tries[ip] = (tries[ip] || []).filter(x => x > Date.now() - 600000);
-  if (t.length >= 10) return res.status(429).json({ error: 'Onek beshi try. 10 min pore abar.' });
+  if (t.length >= 10) return res.status(429).json({ error: 'অনেকবার ভুল হয়েছে। ১০ মিনিট পরে আবার চেষ্টা করুন।' });
   const a = Buffer.from(String(req.body.password || '')), b = Buffer.from(ADMIN_PASSWORD);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { t.push(Date.now()); return res.status(401).json({ error: 'Password vul' }); }
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { t.push(Date.now()); return res.status(401).json({ error: 'পাসওয়ার্ড ভুল' }); }
   const exp = Date.now() + 7 * 864e5;
   const https = (req.headers['x-forwarded-proto'] || req.protocol) === 'https';
   res.setHeader('Set-Cookie', `adm=${encodeURIComponent(sign(exp))}; HttpOnly; Path=/; Max-Age=${7 * 86400}; SameSite=Strict${https ? '; Secure' : ''}`);
@@ -287,8 +287,8 @@ app.put('/api/admin/settings', auth, jsonBody, wrap(async (req, res) => {
   await save(); res.json({ ok: true });
 }));
 app.post('/api/admin/logo', auth, upload.single('logo'), wrap(async (req, res) => {
-  if (!req.file) throw new Error('Image dao');
-  if (!/^image\//.test(req.file.mimetype) || req.file.size > 1.5 * 1024 * 1024) throw new Error('Image hote hobe, max 1.5MB');
+  if (!req.file) throw new Error('একটা ছবি দিন');
+  if (!/^image\//.test(req.file.mimetype) || req.file.size > 1.5 * 1024 * 1024) throw new Error('ছবি হতে হবে, সর্বোচ্চ ১.৫MB');
   db.settings.logo = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
   await save(); res.json({ ok: true });
 }));
@@ -297,7 +297,8 @@ app.delete('/api/admin/logo', auth, wrap(async (q, res) => { db.settings.logo = 
 /* bot connect from panel */
 app.post('/api/admin/bot', auth, jsonBody, wrap(async (req, res) => {
   const t = String(req.body.token || '').trim();
-  if (!/^\d+:[\w-]{30,}$/.test(t)) throw new Error('Token format thik na');
+  if (/^-?\d{8,}$/.test(t)) throw new Error('এটা চ্যানেল আইডি। টোকেন না, এটা নিচের "চ্যানেল আইডি" ঘরে দিন');
+  if (!/^\d+:[\w-]{30,}$/.test(t)) throw new Error('টোকেনের ফরম্যাট ঠিক নয়। BotFather থেকে পুরো টোকেন কপি করুন (যেমন 123456789:AAH...)');
   const me = await api('getMe', {}, t);
   TOKEN = t; db.bot.token = t; db.bot.username = me.username;
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol).split(',')[0];
@@ -309,23 +310,40 @@ app.delete('/api/admin/bot', auth, wrap(async (q, res) => {
   if (TOKEN) await api('deleteWebhook', {}).catch(() => {});
   TOKEN = ''; db.bot.token = ''; db.bot.username = ''; saveLocal(); res.json({ ok: true });
 }));
+/* storage channel: manual connect by channel id */
+app.post('/api/admin/channel', auth, jsonBody, wrap(async (req, res) => {
+  const id = String(req.body.chatId || '').trim();
+  if (!/^-\d{6,}$/.test(id)) throw new Error('চ্যানেল আইডি ঠিক নয়। এটা -100 দিয়ে শুরু হয় (যেমন -1001234567890)');
+  if (!TOKEN) throw new Error('আগে বট কানেক্ট করুন');
+  const c = await api('getChat', { chat_id: Number(id) }).catch(() => { throw new Error('চ্যানেল পাওয়া যায়নি। বটকে চ্যানেলে অ্যাডমিন করেছেন তো? আইডি ঠিক আছে কি দেখুন'); });
+  if (c.type !== 'channel') throw new Error('এটা চ্যানেল নয়');
+  const me = await api('getMe');
+  const m = await api('getChatMember', { chat_id: c.id, user_id: me.id }).catch(() => null);
+  if (!m || (m.status !== 'administrator' && m.status !== 'creator')) throw new Error('বট এই চ্যানেলের অ্যাডমিন নয়। অ্যাডমিন বানান (সব পারমিশন অন)');
+  if (db.bot.storageChat !== c.id) db.bot.backupMsgId = 0;
+  db.bot.storageChat = c.id; db.bot.storageTitle = c.title || '';
+  saveLocal();
+  if (!db.files.length) await restore().catch(() => {});
+  scheduleBackup();
+  res.json({ ok: true, title: c.title || '' });
+}));
 app.post('/api/admin/restore', auth, wrap(async (q, res) => { const n = await restore(); res.json({ ok: true, files: n }); }));
 app.post('/api/admin/backup', auth, wrap(async (q, res) => { await backup(); res.json({ ok: true }); }));
 
 async function fillFile(f, b, file) {
   if (b.title !== undefined) f.title = String(b.title).trim().slice(0, 120);
-  if (!f.title) throw new Error('Title dao');
+  if (!f.title) throw new Error('টাইটেল দিন');
   f.password = String(b.password || 'NO').slice(0, 60);
   f.note = String(b.note || '').slice(0, 500);
   const src = b.source || 'keep';
   if (src === 'upload') {
-    if (!file) throw new Error('File select koro');
+    if (!file) throw new Error('একটা ফাইল সিলেক্ট করুন');
     const r = await tgUpload(file.buffer, file.originalname, f.title);
     f.fileId = 'document:' + r.id; f.uq = r.uq; f.type = 'tg'; delete f.url;
   } else if (src === 'link') {
-    if (!/^https?:\/\//.test(b.url || '')) throw new Error('Valid link dao (http/https)');
+    if (!/^https?:\/\//.test(b.url || '')) throw new Error('সঠিক লিংক দিন (http/https)');
     f.url = b.url.trim(); f.type = 'link'; delete f.fileId;
-  } else if (!f.type) throw new Error('Source select koro');
+  } else if (!f.type) throw new Error('ফাইলের সোর্স সিলেক্ট করুন');
 }
 app.post('/api/admin/files', auth, upload.single('file'), wrap(async (req, res) => {
   const f = { id: newId(), downloads: 0, createdAt: Date.now(), order: nextOrder() };
@@ -333,7 +351,7 @@ app.post('/api/admin/files', auth, upload.single('file'), wrap(async (req, res) 
   db.files.push(f); await save(); res.json({ ok: true, id: f.id });
 }));
 app.put('/api/admin/files/:id', auth, upload.single('file'), wrap(async (req, res) => {
-  const f = db.files.find(x => x.id === req.params.id); if (!f) throw new Error('not found');
+  const f = db.files.find(x => x.id === req.params.id); if (!f) throw new Error('ফাইল পাওয়া যায়নি');
   await fillFile(f, req.body, req.file); await save(); res.json({ ok: true });
 }));
 app.delete('/api/admin/files/:id', auth, wrap(async (req, res) => {

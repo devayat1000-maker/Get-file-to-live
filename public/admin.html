@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin Panel</title><meta name="robots" content="noindex">
+<title>অ্যাডমিন প্যানেল</title><meta name="robots" content="noindex">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0b0b0b;color:#eee;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#0b0b0b;color:#eee;font-family:system-ui,'Noto Sans Bengali',sans-serif}
 .w{max-width:720px;margin:0 auto;padding:12px}
 h1{font-size:20px;color:#fccb00;margin:6px 0}h3{margin:6px 0;color:#fccb00}
 .box{background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:14px;margin:12px 0}
@@ -18,99 +18,103 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
 .stat{display:flex;gap:8px}.stat div{flex:1;background:#0b0b0b;border-radius:8px;padding:10px;text-align:center}.stat b{display:block;font-size:22px;color:#fccb00}
 .warn{background:#3b2f00;border:1px solid #6b5600;border-radius:8px;padding:10px;font-size:13px;margin:8px 0}
 .chk{display:flex;gap:8px;align-items:center}.chk input{width:auto;margin:0}
-.st{padding:8px 0;font-size:15px}ol{padding-left:20px;line-height:1.7;font-size:14px;color:#ccc}
+.st{padding:8px 0;font-size:15px;line-height:1.7}ol{padding-left:20px;line-height:1.8;font-size:14px;color:#ccc}
+.hint{color:#888;font-size:13px}
 </style></head><body><div class="w">
-<div id="login" class="box" style="display:none;margin-top:60px"><h1>🔐 Admin Login</h1>
-<input id="pw" type="password" placeholder="Admin password" onkeydown="if(event.key==='Enter')login()">
-<button onclick="login()">Login</button><div id="lm" class="msg"></div></div>
+<div id="login" class="box" style="display:none;margin-top:60px"><h1>🔐 অ্যাডমিন লগইন</h1>
+<input id="pw" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড" onkeydown="if(event.key==='Enter')login()">
+<button onclick="login()">লগইন</button><div id="lm" class="msg"></div></div>
 <div id="app" style="display:none">
-<div class="top"><h1>⚙️ CODEX AYAT Admin</h1><div><a href="/" target="_blank"><button class="g s">Site</button></a> <button class="g s" onclick="logout()">Logout</button></div></div>
+<div class="top"><h1>⚙️ CODEX AYAT অ্যাডমিন</h1><div><a href="/" target="_blank"><button class="g s">সাইট</button></a> <button class="g s" onclick="logout()">লগআউট</button></div></div>
 <div id="warns"></div><div id="msg" class="msg"></div>
-<div class="tabs"><button id="t1" class="on" onclick="tab(1)">📁 Files</button><button id="t3" onclick="tab(3)">🤖 Bot</button><button id="t2" onclick="tab(2)">🎨 Settings</button></div>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">📁 ফাইল</button><button id="t3" onclick="tab(3)">🤖 বট</button><button id="t2" onclick="tab(2)">🎨 সেটিংস</button></div>
 <div id="p1">
- <div class="stat"><div><b id="sf">0</b>Files</div><div><b id="sd">0</b>Downloads</div></div>
- <div class="box"><h3 id="ft">➕ Notun File</h3>
-  <small style="color:#888">Storage channel e file upload/forward korle automatic ekhane chole ashe. Ekhane theke o upload kora jay.</small><br><br>
-  <label>Title (button e "DOWNLOAD ..." hisebe dekhabe)</label><input id="f_title" placeholder="OB56 SENSI GENERATOR">
-  <label>Password (file page e dekhabe)</label><input id="f_pass" value="NO">
-  <label>Note (optional)</label><textarea id="f_note" rows="2"></textarea>
-  <label>File source</label>
+ <div class="stat"><div><b id="sf">0</b>ফাইল</div><div><b id="sd">0</b>ডাউনলোড</div></div>
+ <div class="box"><h3 id="ft">➕ নতুন ফাইল</h3>
+  <div class="hint">স্টোরেজ চ্যানেলে ফাইল আপলোড/ফরওয়ার্ড করলে নিজে থেকেই এখানে চলে আসে। এখান থেকেও আপলোড করা যায়।</div><br>
+  <label>টাইটেল (বাটনে "DOWNLOAD ..." হিসেবে দেখাবে)</label><input id="f_title" placeholder="OB56 SENSI GENERATOR">
+  <label>পাসওয়ার্ড (ফাইল পেজে দেখাবে)</label><input id="f_pass" value="NO">
+  <label>নোট (ঐচ্ছিক)</label><textarea id="f_note" rows="2"></textarea>
+  <label>ফাইলের সোর্স</label>
   <select id="f_src" onchange="srcChange()"></select>
   <div id="s_upload"><input type="file" id="f_file"></div>
   <div id="s_link" style="display:none"><input id="f_url" placeholder="https://..."></div>
-  <button onclick="saveFile()" id="fbtn">Add File</button> <button class="g" id="fcancel" style="display:none" onclick="resetForm()">Cancel</button>
+  <button onclick="saveFile()" id="fbtn">ফাইল যোগ করুন</button> <button class="g" id="fcancel" style="display:none" onclick="resetForm()">বাতিল</button>
  </div>
- <div class="box"><h3>Sob Files</h3><div id="list"></div></div>
+ <div class="box"><h3>সব ফাইল</h3><div id="list"></div></div>
 </div>
 <div id="p3" style="display:none">
- <div class="box"><h3>🤖 Bot Connect</h3><div id="bst" class="st"></div>
-  <label>Bot Token (@BotFather theke)</label><input id="b_tok" placeholder="123456789:AAH..." autocomplete="off">
-  <button onclick="connectBot()" id="bbtn">Connect Bot</button> <button class="g" onclick="disconnectBot()">Disconnect</button></div>
- <div class="box"><h3>📦 Storage Channel</h3>
-  <ol><li>Ekta <b>private channel</b> banao.</li><li>Channel Settings → Administrators → bot ke <b>Admin</b> banao (sob permission on).</li><li>Channel e file <b>upload ba forward</b> koro, website e automatic add hobe.</li><li>Title/password/order ei panel er Files tab theke change korte parba.</li></ol>
-  <small style="color:#888">Bot admin howar por connect na dekhale channel e ekta post koro.</small><br><br>
-  <button class="g" onclick="restore()">♻️ Channel backup theke restore</button> <button class="g" onclick="backupNow()">💾 Backup now</button></div>
+ <div class="box"><h3>🤖 বট কানেক্ট</h3><div id="bst" class="st"></div>
+  <label>বট টোকেন (@BotFather থেকে)</label><input id="b_tok" placeholder="123456789:AAH..." autocomplete="off">
+  <button onclick="connectBot()" id="bbtn">বট কানেক্ট করুন</button> <button class="g" onclick="disconnectBot()">ডিসকানেক্ট</button></div>
+ <div class="box"><h3>📦 স্টোরেজ চ্যানেল</h3>
+  <ol><li>একটা <b>প্রাইভেট চ্যানেল</b> বানান।</li><li>চ্যানেল সেটিংস → অ্যাডমিনিস্ট্রেটর → বটকে <b>অ্যাডমিন</b> বানান (সব পারমিশন অন)।</li><li>নিচের ঘরে চ্যানেল আইডি দিয়ে কানেক্ট চাপুন। অথবা চ্যানেলে একটা পোস্ট/ফাইল দিন, বট নিজেই চিনে নেবে।</li><li>এরপর চ্যানেলে ফাইল আপলোড বা ফরওয়ার্ড করলেই ওয়েবসাইটে যোগ হবে।</li></ol>
+  <label>চ্যানেল আইডি (ঐচ্ছিক, <b>-100</b> দিয়ে শুরু)</label><input id="c_id" placeholder="-1005877332443" inputmode="numeric" autocomplete="off">
+  <button onclick="connectChannel()" id="cbtn">চ্যানেল কানেক্ট করুন</button>
+  <div class="hint" style="margin-top:10px">টোকেনের ঘরে চ্যানেল আইডি দেবেন না, এটা আলাদা ঘর।</div><br>
+  <button class="g" onclick="restore()">♻️ চ্যানেলের ব্যাকআপ থেকে ফিরিয়ে আনুন</button> <button class="g" onclick="backupNow()">💾 এখনই ব্যাকআপ</button></div>
 </div>
 <div id="p2" style="display:none">
- <div class="box"><h3>Logo / Profile Pic / Background</h3><small style="color:#888">Ei ekta pic i logo, profile ar background hishebe use hoy.</small>
-  <input type="file" id="logo" accept="image/*"><button onclick="upLogo()">Upload</button> <button class="g" onclick="rmLogo()">Default</button></div>
- <div class="box"><h3>Site Settings</h3><div id="sf_fields"></div><button onclick="saveSettings()">Save Settings</button></div>
+ <div class="box"><h3>লোগো / প্রোফাইল ছবি / ব্যাকগ্রাউন্ড</h3><div class="hint">এই একটা ছবিই লোগো, প্রোফাইল আর ব্যাকগ্রাউন্ড হিসেবে ব্যবহার হয়।</div>
+  <input type="file" id="logo" accept="image/*"><button onclick="upLogo()">আপলোড</button> <button class="g" onclick="rmLogo()">ডিফল্ট</button></div>
+ <div class="box"><h3>সাইট সেটিংস</h3><div id="sf_fields"></div><button onclick="saveSettings()">সেভ করুন</button></div>
 </div></div></div>
 <script>
 const $=id=>document.getElementById(id);let D=null,editId=null,first=true,fieldsDone=false;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function say(t,ok=true){const m=$('msg');m.className='msg '+(ok?'ok':'er');m.textContent=t;setTimeout(()=>m.className='msg',4500);window.scrollTo(0,0)}
+function say(t,ok=true){const m=$('msg');m.className='msg '+(ok?'ok':'er');m.textContent=t;setTimeout(()=>m.className='msg',5000);window.scrollTo(0,0)}
 async function api(method,url,body){
   const o={method};if(body instanceof FormData)o.body=body;else if(body){o.headers={'content-type':'application/json'};o.body=JSON.stringify(body)}
   const r=await fetch(url,o);const j=await r.json().catch(()=>({}));
-  if(r.status===401&&!url.includes('login')){showLogin();throw new Error('Login koro')}
-  if(!r.ok)throw new Error(j.error||'Error');return j}
+  if(r.status===401&&!url.includes('login')){showLogin();throw new Error('আগে লগইন করুন')}
+  if(!r.ok)throw new Error(j.error||'সমস্যা হয়েছে');return j}
 function showLogin(){$('login').style.display='block';$('app').style.display='none'}
 async function login(){try{await api('POST','/api/admin/login',{password:$('pw').value});first=true;fieldsDone=false;load()}catch(e){const m=$('lm');m.className='msg er';m.textContent=e.message}}
 async function logout(){await api('POST','/api/admin/logout');showLogin()}
 function tab(n){[1,2,3].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''})}
 function srcChange(){['upload','link'].forEach(k=>$('s_'+k).style.display=$('f_src').value===k?'':'none')}
-const NEW_OPTS='<option value="upload">📤 File upload (max 50MB)</option><option value="link">🔗 Direct link</option>';
-const FIELDS=[['siteName','Site / Channel name'],['verified','Blue tick (verified)','bool'],['welcome','Welcome text'],['listTitle','File list heading'],['btnPrefix','Button prefix (DOWNLOAD)'],['socialTitle','Social heading'],['telegram','Telegram link'],['youtube','YouTube link'],['facebook','Facebook link'],['promoText','Promo box text (khali rakhle hide)'],['promoBtnText','Promo button text'],['promoLink','Promo button link'],['footerPre','Footer pre'],['footerBrand','Footer brand'],['footerPost','Footer post']];
+const NEW_OPTS='<option value="upload">📤 ফাইল আপলোড (সর্বোচ্চ ৫০MB)</option><option value="link">🔗 সরাসরি লিংক</option>';
+const FIELDS=[['siteName','সাইট / চ্যানেলের নাম'],['verified','নীল টিক (ভেরিফাইড)','bool'],['welcome','স্বাগতম লেখা'],['listTitle','ফাইল তালিকার হেডিং'],['btnPrefix','বাটনের শুরুর লেখা (DOWNLOAD)'],['socialTitle','সোশ্যাল হেডিং'],['telegram','টেলিগ্রাম লিংক'],['youtube','ইউটিউব লিংক'],['facebook','ফেসবুক লিংক'],['promoText','প্রোমো বক্সের লেখা (খালি রাখলে লুকানো থাকবে)'],['promoBtnText','প্রোমো বাটনের লেখা'],['promoLink','প্রোমো বাটনের লিংক'],['footerPre','ফুটার শুরু'],['footerBrand','ফুটার ব্র্যান্ড'],['footerPost','ফুটার শেষ']];
 async function load(){
   try{D=await api('GET','/api/admin/data')}catch(e){return showLogin()}
   $('login').style.display='none';$('app').style.display='block';
   const B=D.bot;let w='';
-  if(!B.token)w+='<div class="warn">⚠️ Bot connect kora nai. 🤖 Bot tab e token dao.</div>';
-  else if(!B.channel)w+='<div class="warn">⚠️ Storage channel connect hoyni. Bot ke channel e admin banao, tarpor channel e ekta post koro.</div>';
+  if(!B.token)w+='<div class="warn">⚠️ বট কানেক্ট করা নেই। 🤖 বট ট্যাবে টোকেন দিন।</div>';
+  else if(!B.channel)w+='<div class="warn">⚠️ স্টোরেজ চ্যানেল কানেক্ট হয়নি। 🤖 বট ট্যাবে চ্যানেল আইডি দিন, অথবা বটকে চ্যানেলে অ্যাডমিন করে চ্যানেলে একটা পোস্ট করুন।</div>';
   $('warns').innerHTML=w;
-  $('bst').innerHTML=`<div>🤖 Bot: ${B.token?'✅ @'+esc(B.username):'❌ connect hoyni'}</div><div>📦 Channel: ${B.channel?'✅ '+esc(B.channelTitle||'connected'):'❌ connect hoyni'}</div><div>💾 Last backup: ${B.lastBackup?new Date(B.lastBackup).toLocaleString():'—'}</div>`;
+  $('bst').innerHTML=`<div>🤖 বট: ${B.token?'✅ @'+esc(B.username):'❌ কানেক্ট হয়নি'}</div><div>📦 চ্যানেল: ${B.channel?'✅ '+esc(B.channelTitle||'কানেক্টেড'):'❌ কানেক্ট হয়নি'}</div><div>💾 শেষ ব্যাকআপ: ${B.lastBackup?new Date(B.lastBackup).toLocaleString():'—'}</div>`;
   if(first){first=false;if(!B.token||!B.channel)tab(3)}
   $('sf').textContent=D.files.length;$('sd').textContent=D.files.reduce((a,f)=>a+(f.downloads||0),0);
   if(!editId&&!$('f_src').options.length){$('f_src').innerHTML=NEW_OPTS;srcChange()}
-  $('list').innerHTML=D.files.length?D.files.map((f,i)=>`<div class="row"><div class="t"><b>${esc(f.title)}</b><small>${f.type==='link'?'🔗 link':'📨 telegram'} · ⬇ ${f.downloads||0} · pass: ${esc(f.password)}</small></div>
+  $('list').innerHTML=D.files.length?D.files.map((f,i)=>`<div class="row"><div class="t"><b>${esc(f.title)}</b><small>${f.type==='link'?'🔗 লিংক':'📨 টেলিগ্রাম'} · ⬇ ${f.downloads||0} · পাসওয়ার্ড: ${esc(f.password)}</small></div>
    <button class="g s" onclick="mv('${f.id}','up')" ${i?'':'disabled'}>▲</button><button class="g s" onclick="mv('${f.id}','down')" ${i<D.files.length-1?'':'disabled'}>▼</button>
-   <button class="g s" onclick="cp('${f.id}')">📋</button><button class="s" onclick="edit('${f.id}')">✏️</button><button class="r s" onclick="del('${f.id}')">🗑</button></div>`).join(''):'<small>Kono file nai. Storage channel e file pathao.</small>';
+   <button class="g s" onclick="cp('${f.id}')">📋</button><button class="s" onclick="edit('${f.id}')">✏️</button><button class="r s" onclick="del('${f.id}')">🗑</button></div>`).join(''):'<small>এখনো কোনো ফাইল নেই। স্টোরেজ চ্যানেলে ফাইল পাঠান।</small>';
   if(!fieldsDone){fieldsDone=true;$('sf_fields').innerHTML=FIELDS.map(([k,l,t])=>t==='bool'?`<div class="chk"><input type="checkbox" id="st_${k}" ${D.settings[k]?'checked':''}><label>${l}</label></div><br>`:`<label>${l}</label><input id="st_${k}" value="${esc(D.settings[k])}">`).join('')}
 }
-async function connectBot(){const b=$('bbtn');b.disabled=true;try{const r=await api('POST','/api/admin/bot',{token:$('b_tok').value});$('b_tok').value='';say('✅ Bot connected: @'+r.username);fieldsDone=false;await load()}catch(e){say(e.message,false)}b.disabled=false}
-async function disconnectBot(){if(!confirm('Bot disconnect korbe?'))return;await api('DELETE','/api/admin/bot');say('Disconnected');load()}
-async function restore(){try{const r=await api('POST','/api/admin/restore');say('✅ Restore hoyeche, files: '+r.files);fieldsDone=false;load()}catch(e){say(e.message,false)}}
-async function backupNow(){try{await api('POST','/api/admin/backup');say('✅ Backup hoyeche');load()}catch(e){say(e.message,false)}}
-function cp(id){const u=location.origin+'/f/'+id;navigator.clipboard?.writeText(u);say('Link copy hoyeche: '+u)}
+async function connectBot(){const b=$('bbtn');b.disabled=true;try{const r=await api('POST','/api/admin/bot',{token:$('b_tok').value});$('b_tok').value='';say('✅ বট কানেক্ট হয়েছে: @'+r.username);fieldsDone=false;await load()}catch(e){say(e.message,false)}b.disabled=false}
+async function disconnectBot(){if(!confirm('বট ডিসকানেক্ট করবেন?'))return;await api('DELETE','/api/admin/bot');say('ডিসকানেক্ট হয়েছে');load()}
+async function connectChannel(){const b=$('cbtn');b.disabled=true;try{const r=await api('POST','/api/admin/channel',{chatId:$('c_id').value});$('c_id').value='';say('✅ চ্যানেল কানেক্ট হয়েছে: '+(r.title||''));fieldsDone=false;await load()}catch(e){say(e.message,false)}b.disabled=false}
+async function restore(){try{const r=await api('POST','/api/admin/restore');say('✅ ফিরিয়ে আনা হয়েছে, ফাইল: '+r.files);fieldsDone=false;load()}catch(e){say(e.message,false)}}
+async function backupNow(){try{await api('POST','/api/admin/backup');say('✅ ব্যাকআপ হয়েছে');load()}catch(e){say(e.message,false)}}
+function cp(id){const u=location.origin+'/f/'+id;navigator.clipboard?.writeText(u);say('লিংক কপি হয়েছে: '+u)}
 function edit(id){const f=D.files.find(x=>x.id===id);editId=id;$('f_title').value=f.title;$('f_pass').value=f.password;$('f_note').value=f.note||'';
-  $('f_src').innerHTML='<option value="keep">✅ Ager source rakho</option>'+NEW_OPTS;
-  $('f_src').value='keep';srcChange();$('ft').textContent='✏️ Edit File';$('fbtn').textContent='Save Changes';$('fcancel').style.display='';window.scrollTo(0,0)}
+  $('f_src').innerHTML='<option value="keep">✅ আগের সোর্সই থাকুক</option>'+NEW_OPTS;
+  $('f_src').value='keep';srcChange();$('ft').textContent='✏️ ফাইল এডিট';$('fbtn').textContent='পরিবর্তন সেভ করুন';$('fcancel').style.display='';window.scrollTo(0,0)}
 function resetForm(){editId=null;['f_title','f_note','f_url'].forEach(i=>$(i).value='');$('f_pass').value='NO';$('f_file').value='';
-  $('f_src').innerHTML=NEW_OPTS;srcChange();$('ft').textContent='➕ Notun File';$('fbtn').textContent='Add File';$('fcancel').style.display='none'}
+  $('f_src').innerHTML=NEW_OPTS;srcChange();$('ft').textContent='➕ নতুন ফাইল';$('fbtn').textContent='ফাইল যোগ করুন';$('fcancel').style.display='none'}
 async function saveFile(){
   const fd=new FormData();fd.append('title',$('f_title').value);fd.append('password',$('f_pass').value);fd.append('note',$('f_note').value);
   const s=$('f_src').value;fd.append('source',s);fd.append('url',$('f_url').value);
   if(s==='upload'&&$('f_file').files[0])fd.append('file',$('f_file').files[0]);
-  const b=$('fbtn');b.disabled=true;b.textContent='Wait...';
-  try{await api(editId?'PUT':'POST','/api/admin/files'+(editId?'/'+editId:''),fd);say('✅ Save hoyeche');resetForm();await load()}
-  catch(e){say(e.message,false)}b.disabled=false;b.textContent=editId?'Save Changes':'Add File'}
-async function del(id){if(!confirm('Website theke delete korbe?'))return;await api('DELETE','/api/admin/files/'+id);load()}
+  const b=$('fbtn');b.disabled=true;b.textContent='অপেক্ষা করুন...';
+  try{await api(editId?'PUT':'POST','/api/admin/files'+(editId?'/'+editId:''),fd);say('✅ সেভ হয়েছে');resetForm();await load()}
+  catch(e){say(e.message,false)}b.disabled=false;b.textContent=editId?'পরিবর্তন সেভ করুন':'ফাইল যোগ করুন'}
+async function del(id){if(!confirm('ওয়েবসাইট থেকে ডিলিট করবেন?'))return;await api('DELETE','/api/admin/files/'+id);load()}
 async function mv(id,dir){await api('POST','/api/admin/files/'+id+'/move',{dir});load()}
 async function saveSettings(){const b={};FIELDS.forEach(([k,,t])=>b[k]=t==='bool'?$('st_'+k).checked:$('st_'+k).value);
-  try{await api('PUT','/api/admin/settings',b);say('✅ Settings save hoyeche')}catch(e){say(e.message,false)}}
-async function upLogo(){const f=$('logo').files[0];if(!f)return say('Image select koro',false);const fd=new FormData();fd.append('logo',f);
-  try{await api('POST','/api/admin/logo',fd);say('✅ Logo update hoyeche')}catch(e){say(e.message,false)}}
-async function rmLogo(){await api('DELETE','/api/admin/logo');say('Default logo')}
+  try{await api('PUT','/api/admin/settings',b);say('✅ সেটিংস সেভ হয়েছে')}catch(e){say(e.message,false)}}
+async function upLogo(){const f=$('logo').files[0];if(!f)return say('একটা ছবি সিলেক্ট করুন',false);const fd=new FormData();fd.append('logo',f);
+  try{await api('POST','/api/admin/logo',fd);say('✅ লোগো আপডেট হয়েছে')}catch(e){say(e.message,false)}}
+async function rmLogo(){await api('DELETE','/api/admin/logo');say('ডিফল্ট লোগো সেট হয়েছে')}
 load();setInterval(()=>{if($('app').style.display==='block'&&!editId)load()},30000);
 </script></body></html>

@@ -71,15 +71,15 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
   <label>API URL (সাধারণত বদলাতে হয় না)</label><input id="vp_api" placeholder="https://vplink.in/api">
   <button class="g" onclick="testVp()" id="vpbtn">🧪 টেস্ট করুন</button>
   <div class="hint" id="vp_res" style="margin-top:8px"></div>
-  <div class="hint">টেস্টের আগে সেভ করুন। কাজ না করলে vplink-এর ডশবোর্ডে API ডকুমেন্ট দেখে সঠিক API URL দিন।</div></div>
+  <div class="hint">টেস্টের আগে সেভ করুন। কাজ না করলে vplink-এর ড্যাশবোর্ডে API ডকুমেন্ট দেখে সঠিক API URL দিন।</div></div>
  <div class="box"><h3>⬆️ ফাইল পেজের উপরের বিজ্ঞাপন</h3>
-  <div class="hint">প্রতিটা বক্সে একটা করে বানার/নেটিভ কোড পেস্ট করুন (সর্বোচ্চ ৬টা)।</div>
+  <div class="hint">প্রতিটা বক্সে একটা করে ব্যানার/নেটিভ কোড পেস্ট করুন (সর্বোচ্চ ৬টা)।</div>
   <div id="adsTopList"></div><button class="g" onclick="addSlot('top')">➕ উপরে আরেকটা বিজ্ঞাপন</button></div>
  <div class="box"><h3>⬇️ ফাইল পেজের নিচের বিজ্ঞাপন</h3>
   <div id="adsBotList"></div><button class="g" onclick="addSlot('bot')">➕ নিচে আরেকটা বিজ্ঞাপন</button></div>
  <div class="box"><h3>🌐 পেজ-লেভেল কোড (পপআন্ডার / সোশ্যাল বার)</h3>
   <div class="hint">পপআন্ডার, সোশ্যাল বারের মতো বিজ্ঞাপনের কোড এখানে দিন। শুধু ফাইল পেজে লোড হবে।</div>
-  <textarea id="ad_global" rows="5" placeholder="<script src='...'></script>"></textarea></div>
+  <textarea id="ad_global" rows="5" placeholder="&lt;script src=...&gt;"></textarea></div>
  <button onclick="saveMonet()" style="width:100%;padding:14px">💾 বিজ্ঞাপন ও প্রসেস সেটিংস সেভ করুন</button>
 </div>
 <div id="p3" style="display:none">
@@ -103,7 +103,7 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
   <label>অথবা সরাসরি মিউজিক লিংক (https://...mp3)</label><input id="m_url" placeholder="https://...">
   <audio id="m_prev" controls preload="none" style="width:100%;margin:6px 0 12px"></audio>
   <button onclick="saveMusic()">মিউজিক সেটিংস সেভ করুন</button>
-  <div class="hint" style="margin-top:10px">ব্রাউজার নিজে থেকে শব্দ চালাতে দেয় না, তাই ভিজিটর প্রথমবার স্ক্রিনে ট্যাপ করলে মিউজিক শুরু হবে। সাইটের কোণায় 🔊 বাটনে ভিজিটর নিজেও অন/অফ করতে পারবে।</div></div>
+  <div class="hint" style="margin-top:10px">ব্রাউজার নিজে থেকে শব্দ চালাতে দেয় না, তাই ভিজিটর প্রথমবার স্ক্রিনে ট্যাপ করলে মিউজিক শুরু হবে। সাইটের কোণায় ডানদিকে নিচে 🔊 বাটনে ভিজিটর নিজেও অন/অফ করতে পারবে।</div></div>
  <div class="box"><h3>🎨 ওয়েবসাইটের কালার</h3>
   <div class="hint">৪টা কালার দিয়ে পুরো সাইটের রং বদলায়। রেডিমেড থিম বেছে নিন বা নিজে কালার সিলেক্ট করুন, তারপর সেভ চাপুন।</div>
   <div class="presets" id="presets"></div>
@@ -158,7 +158,7 @@ async function saveColors(){const b={};CK.forEach(k=>b[k]=$('c_'+k).value);
 
 /* ads slots */
 function renderSlots(kind){const list=kind==='top'?topList:botList,el=$(kind==='top'?'adsTopList':'adsBotList');
-  el.innerHTML=list.map((v,i)=>`<div class="slot"><div class="sh"><span>বিজ্ঞাপন ${i+1}</span><button class="r s" onclick="rmSlot('${kind}',${i})">মুছুন</button></div><textarea rows="4" oninput="setSlot('${kind}',${i},this.value)" placeholder="<script ...></script>">${esc(v)}</textarea></div>`).join('')||'<div class="hint">কোনো বিজ্ঞাপন নেই</div>'}
+  el.innerHTML=list.map((v,i)=>`<div class="slot"><div class="sh"><span>বিজ্ঞাপন ${i+1}</span><button class="r s" onclick="rmSlot('${kind}',${i})">মুছুন</button></div><textarea rows="4" oninput="setSlot('${kind}',${i},this.value)" placeholder="বিজ্ঞাপনের কোড এখানে পেস্ট করুন">${esc(v)}</textarea></div>`).join('')||'<div class="hint">কোনো বিজ্ঞাপন নেই</div>'}
 function addSlot(k){const l=k==='top'?topList:botList;if(l.length>=6)return say('সর্বোচ্চ ৬টা বিজ্ঞাপন দেওয়া যায়',false);l.push('');renderSlots(k)}
 function rmSlot(k,i){(k==='top'?topList:botList).splice(i,1);renderSlots(k)}
 function setSlot(k,i,v){(k==='top'?topList:botList)[i]=v}

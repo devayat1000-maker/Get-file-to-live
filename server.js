@@ -15,6 +15,8 @@ const DATA_FILE = path.join(__dirname, 'data', 'db.json');
 const HOOK = crypto.createHmac('sha256', SECRET).update('hook').digest('hex').slice(0, 32);
 const BACKUP_NAME = 'codex-backup.json';
 const MARK = '\u2063'; // invisible marker for uploads made from the panel
+const KV_URL = (process.env.SUPABASE_KV_URL || '').trim();
+const KV_SECRET = process.env.SUPABASE_KV_SECRET || '';
 
 const DEFAULTS = {
   siteName: 'CODEX AYAT', verified: true,
@@ -86,8 +88,17 @@ function makePng(n) {
 }
 const ICONS = {};
 
-/* ---------- storage: Postgres (DATABASE_URL) or local JSON, + Telegram channel backup ---------- */
+/* ---------- storage: Supabase (via gateway) > Postgres (DATABASE_URL) > local JSON, + Telegram channel backup ---------- */
 let db, pool = null, storageMode = 'file', storageError = '', TOKEN = '';
+async function kv(method, body) {
+  const r = await fetch(KV_URL, {
+    method, headers: { 'content-type': 'application/json', 'x-kv-secret': KV_SECRET },
+    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000)
+  });
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok) throw new Error((j && j.error) || ('Supabase HTTP ' + r.status));
+  return j;
+}
 async function connectPg() {
   const { Pool } = require('pg');
   const u = process.env.DATABASE_URL;
@@ -106,7 +117,25 @@ async function connectPg() {
 }
 async function initStore() {
   db = null;
-  if (process.env.DATABASE_URL) {
+  if (KV_URL && KV_SECRET) {
+    try {
+      const r = await kv('GET');
+      let m = r.items || {};
+      if (!Object.keys(m).length && process.env.DATABASE_URL) { // one-time copy from the old Render Postgres
+        try {
+          const p = await connectPg();
+          const q = await p.query('SELECT key, value FROM kv');
+          const old = {}; q.rows.forEach(x => { old[x.key] = x.value; });
+          await p.end().catch(() => {});
+          if (Object.keys(old).length) { await kv('POST', { items: old }); m = old; console.log('Render Postgres theke Supabase e data copy hoyeche'); }
+        } catch (e) { console.error('purono data copy skip:', e.message); }
+      }
+      db = { settings: m.settings || {}, files: m.files || [], bot: m.bot || {} };
+      storageMode = 'supabase';
+      console.log('Storage: Supabase');
+    } catch (e) { storageError = 'Supabase: ' + e.message; console.error('Supabase connect hoyni:', e.message); }
+  }
+  if (!db && process.env.DATABASE_URL) {
     try {
       const p = await connectPg();
       const r = await p.query('SELECT key, value FROM kv');
@@ -114,7 +143,7 @@ async function initStore() {
       pool = p; storageMode = 'postgres';
       db = { settings: m.settings || {}, files: m.files || [], bot: m.bot || {} };
       console.log('Storage: Postgres');
-    } catch (e) { storageError = e.message; console.error('Postgres connect hoyni, local file use hocche:', e.message); }
+    } catch (e) { storageError = (storageError ? storageError + ' | ' : '') + e.message; console.error('Postgres connect hoyni:', e.message); }
   }
   if (!db) {
     if (fs.existsSync(DATA_FILE)) { try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) {} }
@@ -127,7 +156,9 @@ async function initStore() {
   TOKEN = db.bot.token || process.env.BOT_TOKEN || '';
 }
 async function doPersist() {
-  if (pool) {
+  if (storageMode === 'supabase') {
+    await kv('POST', { items: { settings: db.settings, files: db.files, bot: db.bot } });
+  } else if (pool) {
     const c = await pool.connect();
     try {
       await c.query('BEGIN');
@@ -492,7 +523,7 @@ app.post('/api/admin/logout', (q, res) => { res.setHeader('Set-Cookie', 'adm=; P
 app.get('/api/admin/data', auth, (q, res) => res.json({
   settings: { ...db.settings, musicFileId: undefined, vplinkKey: '', vplinkKeySet: !!db.settings.vplinkKey }, files: sorted(),
   bot: { token: !!TOKEN, username: botName(), channel: !!db.bot.storageChat, channelTitle: db.bot.storageTitle || '', lastBackup: db.bot.lastBackup || 0, url: publicUrl() },
-  storage: { mode: storageMode, wanted: !!process.env.DATABASE_URL, error: storageError }
+  storage: { mode: storageMode === 'supabase' ? 'postgres' : storageMode, provider: storageMode, wanted: !!(process.env.DATABASE_URL || KV_URL), error: storageError }
 }));
 app.put('/api/admin/settings', auth, jsonBody, wrap(async (req, res) => {
   for (const k of Object.keys(DEFAULTS)) {
@@ -643,5 +674,7 @@ process.on('SIGTERM', async () => { try { await persist(); } catch (e) {} proces
     if (TOKEN) startBot().then(async () => { if (db.bot.storageChat && !db.files.length) await restore().catch(() => {}); }).catch(e => console.error('startBot:', e.message));
     // free instance ghumiye na jay, tai nijeke ping
     setInterval(() => { const u = publicUrl(); if (u) fetch(u + '/healthz').catch(() => {}); }, 10 * 60 * 1000);
+    // Supabase free project pause na hoy, tai 6 ghonta por por database e kaj kori
+    setInterval(() => { if (storageMode === 'supabase') kv('GET').catch(e => console.error('supabase ping:', e.message)); }, 6 * 3600 * 1000);
   });
 })().catch(e => { console.error('boot failed:', e); process.exit(1); });

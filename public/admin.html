@@ -9,12 +9,13 @@
 h1{font-size:20px;color:#fccb00;margin:6px 0}h3{margin:6px 0;color:#fccb00}
 .box{background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:14px;margin:12px 0}
 input,select,textarea{width:100%;padding:11px;margin:5px 0 10px;background:#0b0b0b;color:#fff;border:1px solid #333;border-radius:8px;font-size:15px}
+textarea{font-family:ui-monospace,monospace;font-size:12px}
 input[type=color]{height:46px;padding:3px;cursor:pointer}
 input[type=range]{padding:0;accent-color:#fccb00}
 label{font-size:13px;color:#aaa}
 button{background:#fccb00;color:#111;border:0;border-radius:8px;padding:11px 16px;font-weight:700;font-size:14px;cursor:pointer}
 button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}button.s{padding:7px 10px}button:disabled{opacity:.4}
-.tabs{display:flex;gap:8px;margin:10px 0}.tabs button{flex:1;background:#222;color:#fff;padding:11px 4px}.tabs button.on{background:#fccb00;color:#111}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1;background:#222;color:#fff;padding:11px 2px;font-size:13px}.tabs button.on{background:#fccb00;color:#111}
 .row{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid #262626}
 .row .t{flex:1;min-width:0}.row .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row small{color:#888}
 .top{display:flex;justify-content:space-between;align-items:center}
@@ -23,13 +24,16 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
 .warn{background:#3b2f00;border:1px solid #6b5600;border-radius:8px;padding:10px;font-size:13px;margin:8px 0}
 .chk{display:flex;gap:8px;align-items:center}.chk input{width:auto;margin:0}
 .st{padding:8px 0;font-size:15px;line-height:1.7}ol{padding-left:20px;line-height:1.8;font-size:14px;color:#ccc}
-.hint{color:#888;font-size:13px}
+.hint{color:#888;font-size:13px;line-height:1.6}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
 .presets button{background:#222;color:#fff;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:6px}
 .presets i{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #555}
 #prev{border-radius:14px;padding:14px;text-align:center;margin:6px 0 14px}
 #prev .pc{border-radius:12px;padding:14px}#prev .pb{border-radius:10px;padding:10px;font-weight:700;margin-top:8px}
+.slot{background:#0b0b0b;border:1px solid #2a2a2a;border-radius:10px;padding:8px;margin:8px 0}
+.slot .sh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#fccb00}
+.slot textarea{margin:6px 0 0}
 </style></head><body><div class="w">
 <div id="login" class="box" style="display:none;margin-top:60px"><h1>🔐 অ্যাডমিন লগইন</h1>
 <input id="pw" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড" onkeydown="if(event.key==='Enter')login()">
@@ -37,14 +41,14 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
 <div id="app" style="display:none">
 <div class="top"><h1>⚙️ CODEX AYAT অ্যাডমিন</h1><div><button class="s" id="inst" style="display:none" onclick="installApp()">📲 ইনস্টল</button> <a href="/" target="_blank"><button class="g s">সাইট</button></a> <button class="g s" onclick="logout()">লগআউট</button></div></div>
 <div id="warns"></div><div id="msg" class="msg"></div>
-<div class="tabs"><button id="t1" class="on" onclick="tab(1)">📁 ফাইল</button><button id="t3" onclick="tab(3)">🤖 বট</button><button id="t2" onclick="tab(2)">🎨 সেটিংস</button></div>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">📁 ফাইল</button><button id="t4" onclick="tab(4)">💰 বিজ্ঞাপন</button><button id="t3" onclick="tab(3)">🤖 বট</button><button id="t2" onclick="tab(2)">🎨 সেটিংস</button></div>
 <div id="p1">
  <div class="stat"><div><b id="sf">0</b>ফাইল</div><div><b id="sd">0</b>ডাউনলোড</div></div>
  <div class="box"><h3 id="ft">➕ নতুন ফাইল</h3>
   <div class="hint">স্টোরেজ চ্যানেলে ফাইল আপলোড/ফরওয়ার্ড করলে নিজে থেকেই এখানে চলে আসে। এখান থেকেও আপলোড করা যায়।</div><br>
   <label>টাইটেল (বাটনে "DOWNLOAD ..." হিসেবে দেখাবে)</label><input id="f_title" placeholder="OB56 SENSI GENERATOR">
   <label>পাসওয়ার্ড (ফাইল পেজে দেখাবে)</label><input id="f_pass" value="NO">
-  <label>নোট (ঐচ্ছিক)</label><textarea id="f_note" rows="2"></textarea>
+  <label>নোট (ঐচ্ছিক)</label><textarea id="f_note" rows="2" style="font-family:inherit;font-size:15px"></textarea>
   <label>ফাইলের সোর্স</label>
   <select id="f_src" onchange="srcChange()"></select>
   <div id="s_upload"><input type="file" id="f_file"></div>
@@ -52,6 +56,31 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
   <button onclick="saveFile()" id="fbtn">ফাইল যোগ করুন</button> <button class="g" id="fcancel" style="display:none" onclick="resetForm()">বাতিল</button>
  </div>
  <div class="box"><h3>সব ফাইল</h3><div id="list"></div></div>
+</div>
+<div id="p4" style="display:none">
+ <div class="box"><h3>🔄 ডাউনলোড প্রসেস (ক্রম)</h3>
+  <ol><li>ভিজিটর ফাইল পেজে উপরে আর নিচে বিজ্ঞাপন দেখবে (হোম পেজে কোনো বিজ্ঞাপন নেই)।</li><li>ডাউনলোড চাপলে <b>স্মার্ট লিংক</b> নতুন ট্যাবে খুলবে। নির্ধারিত সেকেন্ডের আগে ফিরলে এরর।</li><li>তারপর <b>vplink</b> প্রসেস শেষ করতে হবে।</li><li>শেষে <b>টেলিগ্রাম বট</b> থেকে ফাইল ডেলিভারি।</li></ol>
+  <div class="hint">প্রথম দুটো ধাপ আলাদা করে অন/অফ করা যায়। দুটোই অফ থাকলে সরাসরি টেলিগ্রাম বটে যাবে।</div></div>
+ <div class="box"><h3>⏱ স্মার্ট লিংক (Adsterra Direct Link)</h3>
+  <div class="chk"><input type="checkbox" id="sm_on"><label>স্মার্ট লিংক ধাপ চালু</label></div><br>
+  <label>স্মার্ট লিংক (Adsterra থেকে কপি করা)</label><input id="sm_link" placeholder="https://...">
+  <label>কত সেকেন্ড থাকতে হবে (৩ থেকে ৬০)</label><input id="sm_wait" type="number" min="3" max="60" value="10"></div>
+ <div class="box"><h3>🔗 vplink প্রসেস</h3>
+  <div class="chk"><input type="checkbox" id="vp_on"><label>vplink ধাপ চালু</label></div><br>
+  <label>vplink API কী <span id="vp_set" class="hint"></span></label><input id="vp_key" type="password" autocomplete="off" placeholder="API কী পেস্ট করুন">
+  <label>API URL (সাধারণত বদলাতে হয় না)</label><input id="vp_api" placeholder="https://vplink.in/api">
+  <button class="g" onclick="testVp()" id="vpbtn">🧪 টেস্ট করুন</button>
+  <div class="hint" id="vp_res" style="margin-top:8px"></div>
+  <div class="hint">টেস্টের আগে সেভ করুন। কাজ না করলে vplink-এর ডশবোর্ডে API ডকুমেন্ট দেখে সঠিক API URL দিন।</div></div>
+ <div class="box"><h3>⬆️ ফাইল পেজের উপরের বিজ্ঞাপন</h3>
+  <div class="hint">প্রতিটা বক্সে একটা করে বানার/নেটিভ কোড পেস্ট করুন (সর্বোচ্চ ৬টা)।</div>
+  <div id="adsTopList"></div><button class="g" onclick="addSlot('top')">➕ উপরে আরেকটা বিজ্ঞাপন</button></div>
+ <div class="box"><h3>⬇️ ফাইল পেজের নিচের বিজ্ঞাপন</h3>
+  <div id="adsBotList"></div><button class="g" onclick="addSlot('bot')">➕ নিচে আরেকটা বিজ্ঞাপন</button></div>
+ <div class="box"><h3>🌐 পেজ-লেভেল কোড (পপআন্ডার / সোশ্যাল বার)</h3>
+  <div class="hint">পপআন্ডার, সোশ্যাল বারের মতো বিজ্ঞাপনের কোড এখানে দিন। শুধু ফাইল পেজে লোড হবে।</div>
+  <textarea id="ad_global" rows="5" placeholder="<script src='...'></script>"></textarea></div>
+ <button onclick="saveMonet()" style="width:100%;padding:14px">💾 বিজ্ঞাপন ও প্রসেস সেটিংস সেভ করুন</button>
 </div>
 <div id="p3" style="display:none">
  <div class="box"><h3>🤖 বট কানেক্ট</h3><div id="bst" class="st"></div>
@@ -74,7 +103,7 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
   <label>অথবা সরাসরি মিউজিক লিংক (https://...mp3)</label><input id="m_url" placeholder="https://...">
   <audio id="m_prev" controls preload="none" style="width:100%;margin:6px 0 12px"></audio>
   <button onclick="saveMusic()">মিউজিক সেটিংস সেভ করুন</button>
-  <div class="hint" style="margin-top:10px">ব্রাউজার নিজে থেকে শব্দ চালাতে দেয় না, তাই ভিজিটর প্রথমবার স্ক্রিনে ট্যাপ করলে মিউজিক শুরু হবে। সাইটের কোণায় ডানদিকে নিচে 🔊 বাটনে ভিজিটর নিজেও অন/অফ করতে পারবে।</div></div>
+  <div class="hint" style="margin-top:10px">ব্রাউজার নিজে থেকে শব্দ চালাতে দেয় না, তাই ভিজিটর প্রথমবার স্ক্রিনে ট্যাপ করলে মিউজিক শুরু হবে। সাইটের কোণায় 🔊 বাটনে ভিজিটর নিজেও অন/অফ করতে পারবে।</div></div>
  <div class="box"><h3>🎨 ওয়েবসাইটের কালার</h3>
   <div class="hint">৪টা কালার দিয়ে পুরো সাইটের রং বদলায়। রেডিমেড থিম বেছে নিন বা নিজে কালার সিলেক্ট করুন, তারপর সেভ চাপুন।</div>
   <div class="presets" id="presets"></div>
@@ -91,7 +120,7 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
  <div class="box"><h3>সাইট সেটিংস</h3><div id="sf_fields"></div><button onclick="saveSettings()">সেভ করুন</button></div>
 </div></div></div>
 <script>
-const $=id=>document.getElementById(id);let D=null,editId=null,first=true,fieldsDone=false,deferred=null;
+const $=id=>document.getElementById(id);let D=null,editId=null,first=true,fieldsDone=false,deferred=null,topList=[],botList=[];
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/admin-sw.js',{scope:'/admin'}).catch(()=>{});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst').style.display=''});
@@ -106,7 +135,7 @@ async function api(method,url,body){
 function showLogin(){$('login').style.display='block';$('app').style.display='none'}
 async function login(){try{await api('POST','/api/admin/login',{password:$('pw').value});first=true;fieldsDone=false;load()}catch(e){const m=$('lm');m.className='msg er';m.textContent=e.message}}
 async function logout(){await api('POST','/api/admin/logout');showLogin()}
-function tab(n){[1,2,3].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''})}
+function tab(n){[1,2,3,4].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''})}
 function srcChange(){['upload','link'].forEach(k=>$('s_'+k).style.display=$('f_src').value===k?'':'none')}
 const NEW_OPTS='<option value="upload">📤 ফাইল আপলোড (সর্বোচ্চ ৫০MB)</option><option value="link">🔗 সরাসরি লিংক</option>';
 const FIELDS=[['siteName','সাইট / চ্যানেলের নাম'],['verified','নীল টিক (ভেরিফাইড)','bool'],['welcome','স্বাগতম লেখা'],['listTitle','ফাইল তালিকার হেডিং'],['btnPrefix','বাটনের শুরুর লেখা (DOWNLOAD)'],['socialTitle','সোশ্যাল হেডিং'],['telegram','টেলিগ্রাম লিংক'],['youtube','ইউটিউব লিংক'],['facebook','ফেসবুক লিংক'],['promoText','প্রোমো বক্সের লেখা (খালি রাখলে লুকানো থাকবে)'],['promoBtnText','প্রোমো বাটনের লেখা'],['promoLink','প্রোমো বাটনের লিংক'],['footerPre','ফুটার শুরু'],['footerBrand','ফুটার ব্র্যান্ড'],['footerPost','ফুটার শেষ']];
@@ -126,6 +155,20 @@ function updPrev(){const a=$('c_colorAccent').value,b=$('c_colorBg').value,c=$('
   $('pv_t').style.color=a;$('pv_b').style.cssText=`background:${a};color:${l(a)>0.6?'#111':'#fff'}`}
 async function saveColors(){const b={};CK.forEach(k=>b[k]=$('c_'+k).value);
   try{await api('PUT','/api/admin/settings',b);say('✅ কালার সেভ হয়েছে। সাইট রিফ্রেশ করে দেখুন')}catch(e){say(e.message,false)}}
+
+/* ads slots */
+function renderSlots(kind){const list=kind==='top'?topList:botList,el=$(kind==='top'?'adsTopList':'adsBotList');
+  el.innerHTML=list.map((v,i)=>`<div class="slot"><div class="sh"><span>বিজ্ঞাপন ${i+1}</span><button class="r s" onclick="rmSlot('${kind}',${i})">মুছুন</button></div><textarea rows="4" oninput="setSlot('${kind}',${i},this.value)" placeholder="<script ...></script>">${esc(v)}</textarea></div>`).join('')||'<div class="hint">কোনো বিজ্ঞাপন নেই</div>'}
+function addSlot(k){const l=k==='top'?topList:botList;if(l.length>=6)return say('সর্বোচ্চ ৬টা বিজ্ঞাপন দেওয়া যায়',false);l.push('');renderSlots(k)}
+function rmSlot(k,i){(k==='top'?topList:botList).splice(i,1);renderSlots(k)}
+function setSlot(k,i,v){(k==='top'?topList:botList)[i]=v}
+async function saveMonet(){
+  const b={adsTop:topList,adsBottom:botList,adsGlobal:$('ad_global').value,smartOn:$('sm_on').checked,smartLink:$('sm_link').value,smartWait:$('sm_wait').value,vplinkOn:$('vp_on').checked,vplinkApi:$('vp_api').value};
+  if($('vp_key').value.trim())b.vplinkKey=$('vp_key').value.trim();
+  try{await api('PUT','/api/admin/monet',b);$('vp_key').value='';say('✅ বিজ্ঞাপন ও প্রসেস সেটিংস সেভ হয়েছে');await load()}catch(e){say(e.message,false)}}
+async function testVp(){const b=$('vpbtn');b.disabled=true;$('vp_res').textContent='টেস্ট হচ্ছে...';
+  try{const r=await api('POST','/api/admin/vplink-test',{});$('vp_res').textContent='✅ কাজ করছে! শর্ট লিংক: '+r.short}catch(e){$('vp_res').textContent='❌ '+e.message}b.disabled=false}
+
 function updMusicUi(){const s=D.settings;
   $('m_cur').textContent=s.musicName?('বর্তমান ফাইল: 🎵 '+s.musicName):'কোনো মিউজিক ফাইল আপলোড করা নেই';
   const src=s.musicName?('/music?v='+(s.musicVer||0)):(s.musicUrl||'');
@@ -138,22 +181,27 @@ async function rmMusic(){if(!confirm('মিউজিক ফাইল মুছ�
 async function load(){
   try{D=await api('GET','/api/admin/data')}catch(e){return showLogin()}
   $('login').style.display='none';$('app').style.display='block';
-  const B=D.bot;let w='';
+  const B=D.bot,S=D.storage||{};let w='';
   if(!B.token)w+='<div class="warn">⚠️ বট কানেক্ট করা নেই। 🤖 বট ট্যাবে টোকেন দিন।</div>';
   else if(!B.channel)w+='<div class="warn">⚠️ স্টোরেজ চ্যানেল কানেক্ট হয়নি। 🤖 বট ট্যাবে চ্যানেল আইডি দিন, অথবা বটকে চ্যানেলে অ্যাডমিন করে চ্যানেলে একটা পোস্ট করুন।</div>';
+  if(S.wanted&&S.mode!=='postgres')w+='<div class="warn">⚠️ SQL ডাটাবেস কানেক্ট হয়নি, লোকাল ফাইল ব্যবহার হচ্ছে (রিস্টার্টে মুছে যাবে)। '+esc(S.error||'')+'</div>';
+  if(!S.wanted)w+='<div class="warn">ℹ️ SQL ডাটাবেস সংযুক্ত নেই (DATABASE_URL নেই)।</div>';
   $('warns').innerHTML=w;
-  $('bst').innerHTML=`<div>🤖 বট: ${B.token?'✅ @'+esc(B.username):'❌ কানেক্ট হয়নি'}</div><div>📦 চ্যানেল: ${B.channel?'✅ '+esc(B.channelTitle||'কানেক্টেড'):'❌ কানেক্ট হয়নি'}</div><div>💾 শেষ ব্যাকআপ: ${B.lastBackup?new Date(B.lastBackup).toLocaleString():'—'}</div>`;
+  $('bst').innerHTML=`<div>🤖 বট: ${B.token?'✅ @'+esc(B.username):'❌ কানেক্ট হয়নি'}</div><div>📦 চ্যানেল: ${B.channel?'✅ '+esc(B.channelTitle||'কানেক্টেড'):'❌ কানেক্ট হয়নি'}</div><div>🗄 ডাটাবেস: ${S.mode==='postgres'?'✅ SQL (Postgres)':'⚠️ লোকাল ফাইল'}</div><div>💾 শেষ ব্যাকআপ: ${B.lastBackup?new Date(B.lastBackup).toLocaleString():'—'}</div>`;
   if(first){first=false;if(!B.token||!B.channel)tab(3)}
   $('sf').textContent=D.files.length;$('sd').textContent=D.files.reduce((a,f)=>a+(f.downloads||0),0);
   if(!editId&&!$('f_src').options.length){$('f_src').innerHTML=NEW_OPTS;srcChange()}
   $('list').innerHTML=D.files.length?D.files.map((f,i)=>`<div class="row"><div class="t"><b>${esc(f.title)}</b><small>${f.type==='link'?'🔗 লিংক':'📨 টেলিগ্রাম'} · ⬇ ${f.downloads||0} · পাসওয়ার্ড: ${esc(f.password)}</small></div>
    <button class="g s" onclick="mv('${f.id}','up')" ${i?'':'disabled'}>▲</button><button class="g s" onclick="mv('${f.id}','down')" ${i<D.files.length-1?'':'disabled'}>▼</button>
    <button class="g s" onclick="cp('${f.id}')">📋</button><button class="s" onclick="edit('${f.id}')">✏️</button><button class="r s" onclick="del('${f.id}')">🗑</button></div>`).join(''):'<small>এখনো কোনো ফাইল নেই। স্টোরেজ চ্যানেলে ফাইল পাঠান।</small>';
-  if(!fieldsDone){fieldsDone=true;
-    $('sf_fields').innerHTML=FIELDS.map(([k,l,t])=>t==='bool'?`<div class="chk"><input type="checkbox" id="st_${k}" ${D.settings[k]?'checked':''}><label>${l}</label></div><br>`:`<label>${l}</label><input id="st_${k}" value="${esc(D.settings[k])}">`).join('');
+  if(!fieldsDone){fieldsDone=true;const s=D.settings;
+    $('sf_fields').innerHTML=FIELDS.map(([k,l,t])=>t==='bool'?`<div class="chk"><input type="checkbox" id="st_${k}" ${s[k]?'checked':''}><label>${l}</label></div><br>`:`<label>${l}</label><input id="st_${k}" value="${esc(s[k])}">`).join('');
     $('presets').innerHTML=PRESETS.map((p,i)=>`<button onclick="setPreset(${i})"><i style="background:${p.c[0]}"></i><i style="background:${p.c[2]}"></i>${p.n}</button>`).join('');
-    CK.forEach((k,j)=>$('c_'+k).value=D.settings[k]||PRESETS[0].c[j]);updPrev();
-    $('m_on').checked=!!D.settings.musicOn;$('m_vol').value=D.settings.musicVolume||50;$('m_vv').textContent=D.settings.musicVolume||50;$('m_url').value=D.settings.musicUrl||''}
+    CK.forEach((k,j)=>$('c_'+k).value=s[k]||PRESETS[0].c[j]);updPrev();
+    $('m_on').checked=!!s.musicOn;$('m_vol').value=s.musicVolume||50;$('m_vv').textContent=s.musicVolume||50;$('m_url').value=s.musicUrl||'';
+    topList=(s.adsTop||[]).slice();botList=(s.adsBottom||[]).slice();renderSlots('top');renderSlots('bot');
+    $('ad_global').value=s.adsGlobal||'';$('sm_on').checked=!!s.smartOn;$('sm_link').value=s.smartLink||'';$('sm_wait').value=s.smartWait||10;
+    $('vp_on').checked=!!s.vplinkOn;$('vp_api').value=s.vplinkApi||'https://vplink.in/api';$('vp_set').textContent=s.vplinkKeySet?'(সেভ করা আছে, নতুন দিলে বদলাবে)':'(এখনো সেভ করা নেই)'}
   updMusicUi();
 }
 async function connectBot(){const b=$('bbtn');b.disabled=true;try{const r=await api('POST','/api/admin/bot',{token:$('b_tok').value});$('b_tok').value='';say('✅ বট কানেক্ট হয়েছে: @'+r.username);fieldsDone=false;await load()}catch(e){say(e.message,false)}b.disabled=false}
@@ -181,5 +229,5 @@ async function saveSettings(){const b={};FIELDS.forEach(([k,,t])=>b[k]=t==='bool
 async function upLogo(){const f=$('logo').files[0];if(!f)return say('একটা ছবি সিলেক্ট করুন',false);const fd=new FormData();fd.append('logo',f);
   try{await api('POST','/api/admin/logo',fd);say('✅ লোগো আপডেট হয়েছে')}catch(e){say(e.message,false)}}
 async function rmLogo(){await api('DELETE','/api/admin/logo');say('ডিফল্ট লোগো সেট হয়েছে')}
-load();setInterval(()=>{if($('app').style.display==='block'&&!editId&&document.activeElement.tagName!=='INPUT')load()},30000);
+load();setInterval(()=>{if($('app').style.display==='block'&&!editId&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))load()},30000);
 </script></body></html>

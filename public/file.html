@@ -8,7 +8,6 @@
 .status{display:none;margin:14px 0 4px;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.6;text-align:left}
 .status.info{display:block;border:1px solid var(--y);background:rgba(127,127,127,.12)}
 .status.err{display:block;border:1px solid #e53935;background:rgba(229,57,53,.16)}
-.steps{margin:12px 0 0;font-size:13px;opacity:.7;line-height:1.7}
 </style></head><body>
 <div class="wrap"><div id="adsTop"></div><div class="card" id="card"><div class="empty">Loading...</div></div><div id="adsBottom"></div><div class="powered" id="pw"></div></div>
 <script>
@@ -81,25 +80,17 @@ fetch('/api/file/'+encodeURIComponent(id)).then(r=>{if(!r.ok)throw 0;return r.js
   applyTheme(s);
   document.title=f.title+' - '+s.siteName;
   var flow={smartOn:!!s.smartOn,smartLink:s.smartLink||'',smartWait:Number(s.smartWait)||10};
-  var steps=[];
-  if(flow.smartOn&&flow.smartLink)steps.push('১) স্মার্ট লিংকে '+flow.smartWait+' সেকেন্ড থাকুন');
-  if(s.vplinkOn)steps.push((steps.length+1)+') লিংক ভেরিফাই সম্পন্ন করুন');
-  steps.push((steps.length+1)+') টেলিগ্রাম বট থেকে ফাইল নিন');
   document.getElementById('card').innerHTML=`
    <div class="name" style="font-size:inherit">≠${esc(s.siteName)}</div>
-   <div class="ftitle">${esc(f.title)}</div>
    <div class="pw"><b>Password:</b> <span>${esc(f.password)}</span></div>
    <a class="btn" id="dlbtn" href="#">${DL}<span>${esc(s.btnPrefix)} ${esc(f.title)}</span></a>
    <div class="status" id="st"></div>
-   <div class="steps">${steps.join('<br>')}</div>
-   ${f.note?`<p class="note" style="margin-top:14px">${esc(f.note)}</p>`:''}
-   ${s.promoText?`<div class="promo">${esc(s.promoText)}<br>${s.promoLink?`<a class="pbtn" href="${esc(s.promoLink)}" target="_blank" rel="noopener">${esc(s.promoBtnText)}</a>`:''}</div>`:''}
-   <a class="back" href="/">← Sob file dekho</a>`;
+   ${f.note?`<p class="note" style="margin-top:14px">${esc(f.note)}</p>`:''}`;
   document.getElementById('pw').innerHTML=`${esc(s.footerPre)} <b>${esc(s.footerBrand)}</b> ${esc(s.footerPost)}`;
   setup(f,flow);
   mountAds(document.getElementById('adsTop'),s.adsTop);
   mountAds(document.getElementById('adsBottom'),s.adsBottom);
   if(s.adsGlobal)injectHtml(document.body,s.adsGlobal);
   initMusic(s);
-}).catch(()=>document.getElementById('card').innerHTML='<div class="empty">File paoa jayni.<br><a class="back" href="/">← Home</a></div>');
+}).catch(()=>document.getElementById('card').innerHTML='<div class="empty">File paoa jayni.<br><a class="back" href="/" style="color:var(--y)">← Home</a></div>');
 </script></body></html>

@@ -11,4 +11,20 @@ function applyTheme(s){
   r.setProperty('--btnTxt',lum(a)>0.6?'#111111':'#ffffff');
   r.setProperty('--glow','rgba('+rgb(a).join(',')+',.25)');
   if(s.logo)r.setProperty('--logo','url("'+s.logo+'")');
+  window.__tg=s.telegram||'';
+  if(window.__fixFooter)window.__fixFooter();
 }
+/* footer e brand name click korle telegram channel khulbe */
+document.addEventListener('DOMContentLoaded',function(){
+  var pw=document.getElementById('pw');
+  if(!pw)return;
+  window.__fixFooter=function(){
+    var b=pw.querySelector('b');
+    if(!b||!window.__tg||b.querySelector('a'))return;
+    var a=document.createElement('a');
+    a.href=window.__tg;a.target='_blank';a.rel='noopener';a.textContent=b.textContent;
+    b.textContent='';b.appendChild(a);
+  };
+  new MutationObserver(window.__fixFooter).observe(pw,{childList:true});
+  window.__fixFooter();
+});

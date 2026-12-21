@@ -2,25 +2,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CODEX AYAT - Official Files</title>
 <link rel="icon" href="/logo.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css"><script src="/theme.js"></script><script src="/music.js"></script></head><body>
 <div class="wrap"><div class="card" id="card"><div class="empty">Loading...</div></div><div class="powered" id="pw"></div></div>
 <script>
 const DL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM4 19h16v2H4z"/></svg>';
-const TICK='<svg class="tick" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1e90ff"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* verified badge: 8 lobe rosette + check, pulse + shine + sparkles */
+function badge(){
+  const pts=[];
+  for(let i=0;i<=120;i++){const t=i/120*Math.PI*2,r=10.2+0.9*Math.cos(8*t);pts.push((12+r*Math.cos(t)).toFixed(2)+','+(12+r*Math.sin(t)).toFixed(2))}
+  const d='M'+pts.join(' L')+'Z';
+  return `<span class="vbadge" title="Verified"><svg viewBox="0 0 24 24" aria-label="Verified"><defs><linearGradient id="vg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#56c4ff"/><stop offset="1" stop-color="#1473e6"/></linearGradient><clipPath id="vc"><path d="${d}"/></clipPath></defs><path d="${d}" fill="url(#vg)"/><g clip-path="url(#vc)"><g class="vsh"><polygon points="-7,0 -2,0 5,24 0,24" fill="#fff" opacity=".6"/></g></g><path d="M7.2 12.4l3.1 3.1 6.5-6.7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="sp s1">✦</i><i class="sp s2">✦</i></span>`;
+}
+const LOGOS={
+ tg:'<svg class="logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#27a7e7"/><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M9.78 18.65L10.06 14.42L17.74 7.5C18.08 7.19 17.67 7.04 17.22 7.31L7.74 13.3L3.64 12C2.76 11.75 2.75 11.14 3.84 10.7L19.81 4.54C20.54 4.21 21.24 4.72 20.96 5.84L18.24 18.65C18.05 19.56 17.5 19.78 16.74 19.36L12.6 16.3L10.61 18.23C10.38 18.46 10.19 18.65 9.78 18.65Z"/></svg>',
+ yt:'<svg class="logo" viewBox="0 0 24 24"><rect x="1" y="4.5" width="22" height="15" rx="4.2" fill="#ff0000"/><path d="M9.8 8.6l5.6 3.4-5.6 3.4z" fill="#fff"/></svg>',
+ fb:'<svg class="logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path fill="#1877f2" d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg>'
+};
+function handle(u){try{const x=new URL(u);const p=x.pathname.replace(/\/+$/,'').split('/').filter(Boolean);if(/(^|\.)t\.me$/.test(x.hostname)&&p[0])return '@'+p[0];const at=p.find(q=>q[0]==='@');if(at)return at}catch(e){}return ''}
+function soc(u,c,title,fallback){
+  if(!u)return '';
+  return `<a class="soc ${c}" href="${esc(u)}" target="_blank" rel="noopener">${LOGOS[c]}<span class="st"><b>${title}</b><small>${esc(handle(u)||fallback)}</small></span><i class="chev">›</i></a>`;
+}
+
 fetch('/api/public').then(r=>r.json()).then(({settings:s,files})=>{
   applyTheme(s);
   document.title=s.siteName+' - Official Files';
-  const social=(u,c,t,ic)=>u?`<a class="btn sm ${c}" href="${esc(u)}" target="_blank" rel="noopener">${ic} ${t}</a>`:'';
   document.getElementById('card').innerHTML=`
-   <div class="name">${esc(s.siteName)}${s.verified?TICK:''}</div>
+   <div class="name">${esc(s.siteName)}${s.verified?badge():''}</div>
    <img class="avatar" src="${esc(s.logo)}" alt="">
    <div class="welcome">${esc(s.welcome)}</div>
    <div class="sec">${esc(s.listTitle)}</div>
    ${files.length?files.map(f=>`<a class="btn" href="/f/${f.id}">${DL}<span>${esc(s.btnPrefix)} ${esc(f.title)}</span></a>`).join(''):'<div class="empty">Ekhono kono file nai.</div>'}
    <div class="sec" style="margin-top:22px">${esc(s.socialTitle)}</div>
-   <div class="social">${social(s.telegram,'tgb','Join Now Telegram','✈️')}${social(s.youtube,'ytb','Subscribe Now YouTube','▶️')}${social(s.facebook,'fbb','Follow Now Facebook','f')}</div>`;
+   <div class="socials">${soc(s.telegram,'tg','Join Now Telegram','Official Channel')}${soc(s.youtube,'yt','Subscribe Now YouTube','Official Channel')}${soc(s.facebook,'fb','Follow Now Facebook','Official Page')}</div>`;
   document.getElementById('pw').innerHTML=`${esc(s.footerPre)} <b>${esc(s.footerBrand)}</b> ${esc(s.footerPost)}`;
   initMusic(s);
 }).catch(()=>document.getElementById('card').innerHTML='<div class="empty">Load hoyni, abar try koro.</div>');

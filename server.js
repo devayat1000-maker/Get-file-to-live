@@ -31,17 +31,22 @@ const DEFAULTS = {
   promoBtnText: 'Contact Now', promoLink: '',
   footerPre: 'POWERED BY', footerBrand: 'CODEXAYAT', footerPost: 'PLATFORM',
   colorAccent: '#fccb00', colorBg: '#000000', colorCard: '#000000', colorText: '#ffffff',
-  musicOn: false, musicVolume: '50', musicUrl: '',
+  musicOn: false, musicBtn: false, musicVolume: '50', musicUrl: '',
   musicFileId: '', musicName: '', musicMime: '', musicVer: 0,
+  bgHeadUrl: '', bgHeadFileId: '', bgHeadMime: '', bgHeadName: '', bgHeadVer: 0, bgHeadDim: '30',
+  bgPageUrl: '', bgPageFileId: '', bgPageMime: '', bgPageName: '', bgPageVer: 0, bgPageDim: '45',
   adsTop: [], adsBottom: [], adsGlobal: '',
   smartOn: false, smartLink: '', smartWait: '10',
   vplinkOn: false, vplinkKey: '', vplinkApi: 'https://vplink.in/api',
   logo: ''
 };
 const COLOR_KEYS = ['colorAccent', 'colorBg', 'colorCard', 'colorText'];
-const INTERNAL_KEYS = ['logo', 'musicFileId', 'musicName', 'musicMime', 'musicVer', 'adsTop', 'adsBottom', 'adsGlobal', 'smartOn', 'smartLink', 'smartWait', 'vplinkOn', 'vplinkKey', 'vplinkApi'];
+const INTERNAL_KEYS = ['logo', 'musicFileId', 'musicName', 'musicMime', 'musicVer',
+  'bgHeadFileId', 'bgHeadMime', 'bgHeadName', 'bgHeadVer', 'bgPageFileId', 'bgPageMime', 'bgPageName', 'bgPageVer',
+  'adsTop', 'adsBottom', 'adsGlobal', 'smartOn', 'smartLink', 'smartWait', 'vplinkOn', 'vplinkKey', 'vplinkApi'];
 const MONET_PRIVATE = ['vplinkKey', 'vplinkApi'];
 const MONET_FILE_ONLY = ['adsTop', 'adsBottom', 'adsGlobal', 'smartOn', 'smartLink', 'smartWait', 'vplinkOn'];
+const BG_SLOTS = { head: 'bgHead', page: 'bgPage' };
 
 /* ---------- default logo (logo.b64 + checksum) ---------- */
 let LOGO_BUF = null;
@@ -90,6 +95,7 @@ const ICONS = {};
 
 /* ---------- storage: Supabase (via gateway) > Postgres (DATABASE_URL) > local JSON, + Telegram channel backup ---------- */
 let db, pool = null, storageMode = 'file', storageError = '', TOKEN = '';
+const tgFileCache = new Map(); // file_id -> { path, at }
 async function kv(method, body) {
   const r = await fetch(KV_URL, {
     method, headers: { 'content-type': 'application/json', 'x-kv-secret': KV_SECRET },
@@ -233,7 +239,7 @@ async function restore() {
   db.settings = { ...DEFAULTS, ...(snap.settings || {}), vplinkKey: db.settings.vplinkKey || '' };
   db.files = snap.files || [];
   b.backupMsgId = pm.message_id;
-  musicCache = { id: '', path: '', at: 0 };
+  tgFileCache.clear();
   saveLocal();
   return db.files.length;
 }
@@ -274,6 +280,30 @@ async function deliver(chat, f) {
 const botName = () => db.bot.username || '';
 const newId = () => crypto.randomBytes(4).toString('hex').slice(0, 6);
 const nextOrder = () => Math.max(0, ...db.files.map(x => x.order || 0)) + 1;
+
+/* stream a file stored in the Telegram storage channel (music, background video/image) */
+async function tgFilePath(id) {
+  const c = tgFileCache.get(id);
+  if (c && Date.now() - c.at < 40 * 60 * 1000) return c.path;
+  const f = await api('getFile', { file_id: id });
+  tgFileCache.set(id, { path: f.file_path, at: Date.now() });
+  return f.file_path;
+}
+async function proxyTg(req, res, id, mime) {
+  try {
+    if (!id || !TOKEN) return res.sendStatus(404);
+    const p = await tgFilePath(id);
+    const h = {}; if (req.headers.range) h.Range = req.headers.range;
+    const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${p}`, { headers: h });
+    if (!r.ok && r.status !== 206) { tgFileCache.delete(id); return res.sendStatus(502); }
+    res.status(r.status);
+    res.set('Content-Type', mime || 'application/octet-stream');
+    res.set('Accept-Ranges', 'bytes');
+    ['content-length', 'content-range'].forEach(k => { const v = r.headers.get(k); if (v) res.set(k, v); });
+    res.set('Cache-Control', 'public, max-age=3600');
+    Readable.fromWeb(r.body).pipe(res);
+  } catch (e) { if (!res.headersSent) res.sendStatus(502); }
+}
 
 /* ---------- download sessions (smart link -> vplink -> bot) ---------- */
 const sessions = new Map(); // sid -> { fid, created, token, step, passed, used }
@@ -422,10 +452,19 @@ app.post('/tg/:t', jsonBody, (req, res) => {
   onUpdate(req.body).catch(e => console.error('bot:', e.message));
 });
 
+function bgInfo(k) {
+  const s = db.settings;
+  if (s[k + 'FileId']) return { src: `/bg/${k === 'bgHead' ? 'head' : 'page'}?v=${s[k + 'Ver'] || 0}`, kind: /^video\//.test(s[k + 'Mime'] || '') ? 'video' : 'image' };
+  const u = s[k + 'Url'];
+  if (u) return { src: u, kind: /\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(u) ? 'video' : 'image' };
+  return { src: '', kind: '' };
+}
 const pubSettings = (forFile) => {
   const s = { ...db.settings, logo: db.settings.logo || '/logo.jpg', bot: botName() };
   s.musicSrc = s.musicFileId ? '/music?v=' + (s.musicVer || 0) : (s.musicUrl || '');
-  delete s.musicFileId; delete s.musicMime;
+  const h = bgInfo('bgHead'), p = bgInfo('bgPage');
+  s.bgHeadSrc = h.src; s.bgHeadKind = h.kind; s.bgPageSrc = p.src; s.bgPageKind = p.kind;
+  ['musicFileId', 'musicMime', 'bgHeadFileId', 'bgHeadMime', 'bgHeadName', 'bgPageFileId', 'bgPageMime', 'bgPageName', 'bgHeadUrl', 'bgPageUrl'].forEach(k => delete s[k]);
   MONET_PRIVATE.forEach(k => delete s[k]);
   if (!forFile) MONET_FILE_ONLY.forEach(k => delete s[k]);
   return s;
@@ -477,26 +516,12 @@ app.get('/dl/:token', wrap(async (req, res) => {
 }));
 app.get('/go/:id', (req, res) => res.redirect('/f/' + encodeURIComponent(req.params.id)));
 
-/* background music stream (file is stored in the Telegram storage channel) */
-let musicCache = { id: '', path: '', at: 0 };
-app.get('/music', async (req, res) => {
-  try {
-    const id = db.settings.musicFileId;
-    if (!id || !TOKEN) return res.sendStatus(404);
-    if (musicCache.id !== id || Date.now() - musicCache.at > 40 * 60 * 1000) {
-      const f = await api('getFile', { file_id: id });
-      musicCache = { id, path: f.file_path, at: Date.now() };
-    }
-    const h = {}; if (req.headers.range) h.Range = req.headers.range;
-    const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${musicCache.path}`, { headers: h });
-    if (!r.ok && r.status !== 206) { musicCache.at = 0; return res.sendStatus(502); }
-    res.status(r.status);
-    res.set('Content-Type', db.settings.musicMime || 'audio/mpeg');
-    res.set('Accept-Ranges', 'bytes');
-    ['content-length', 'content-range'].forEach(k => { const v = r.headers.get(k); if (v) res.set(k, v); });
-    res.set('Cache-Control', 'public, max-age=3600');
-    Readable.fromWeb(r.body).pipe(res);
-  } catch (e) { if (!res.headersSent) res.sendStatus(502); }
+/* media streams (files live in the Telegram storage channel) */
+app.get('/music', (req, res) => proxyTg(req, res, db.settings.musicFileId, db.settings.musicMime || 'audio/mpeg'));
+app.get('/bg/:slot', (req, res) => {
+  const k = BG_SLOTS[req.params.slot];
+  if (!k) return res.sendStatus(404);
+  proxyTg(req, res, db.settings[k + 'FileId'], db.settings[k + 'Mime']);
 });
 
 /* admin app icons */
@@ -521,7 +546,7 @@ app.post('/api/admin/login', jsonBody, (req, res) => {
 });
 app.post('/api/admin/logout', (q, res) => { res.setHeader('Set-Cookie', 'adm=; Path=/; Max-Age=0'); res.json({ ok: true }); });
 app.get('/api/admin/data', auth, (q, res) => res.json({
-  settings: { ...db.settings, musicFileId: undefined, vplinkKey: '', vplinkKeySet: !!db.settings.vplinkKey }, files: sorted(),
+  settings: { ...db.settings, musicFileId: undefined, bgHeadFileId: undefined, bgPageFileId: undefined, vplinkKey: '', vplinkKeySet: !!db.settings.vplinkKey }, files: sorted(),
   bot: { token: !!TOKEN, username: botName(), channel: !!db.bot.storageChat, channelTitle: db.bot.storageTitle || '', lastBackup: db.bot.lastBackup || 0, url: publicUrl() },
   storage: { mode: storageMode === 'supabase' ? 'postgres' : storageMode, provider: storageMode, wanted: !!(process.env.DATABASE_URL || KV_URL), error: storageError }
 }));
@@ -530,6 +555,14 @@ app.put('/api/admin/settings', auth, jsonBody, wrap(async (req, res) => {
     if (INTERNAL_KEYS.includes(k) || !(k in req.body)) continue;
     if (COLOR_KEYS.includes(k)) { if (/^#[0-9a-fA-F]{6}$/.test(String(req.body[k]))) db.settings[k] = String(req.body[k]).toLowerCase(); continue; }
     if (k === 'musicVolume') { const v = Math.round(Number(req.body[k])); if (v >= 0 && v <= 100) db.settings[k] = String(v); continue; }
+    if (k === 'bgHeadDim' || k === 'bgPageDim') { const v = Math.round(Number(req.body[k])); if (v >= 0 && v <= 90) db.settings[k] = String(v); continue; }
+    if (k === 'bgHeadUrl' || k === 'bgPageUrl') {
+      const v = String(req.body[k] || '').trim();
+      if (v && !/^https?:\/\//.test(v)) throw new Error('ব্যাকগ্রাউন্ড লিংক http/https দিয়ে শুরু হতে হবে');
+      db.settings[k] = v.slice(0, 500);
+      if (v) { const p = k.slice(0, -3); Object.assign(db.settings, { [p + 'FileId']: '', [p + 'Mime']: '', [p + 'Name']: '', [p + 'Ver']: (db.settings[p + 'Ver'] || 0) + 1 }); }
+      continue;
+    }
     db.settings[k] = typeof DEFAULTS[k] === 'boolean' ? !!req.body[k] : String(req.body[k]).slice(0, 500);
   }
   await save(); res.json({ ok: true });
@@ -575,12 +608,34 @@ app.post('/api/admin/music', auth, upload.single('music'), wrap(async (req, res)
   if (f.size > 20 * 1024 * 1024) throw new Error('মিউজিক ফাইল সর্বোচ্চ ২০MB হতে পারবে');
   const r = await tgUpload(f.buffer, f.originalname, '🎵 ব্যাকগ্রাউন্ড মিউজিক');
   Object.assign(db.settings, { musicFileId: r.id, musicName: f.originalname.slice(0, 100), musicMime: isAudio ? f.mimetype : 'audio/mpeg', musicVer: (db.settings.musicVer || 0) + 1 });
-  musicCache = { id: '', path: '', at: 0 };
+  tgFileCache.clear();
   await save(); res.json({ ok: true, name: db.settings.musicName });
 }));
 app.delete('/api/admin/music', auth, wrap(async (q, res) => {
   Object.assign(db.settings, { musicFileId: '', musicName: '', musicMime: '', musicVer: (db.settings.musicVer || 0) + 1 });
-  musicCache = { id: '', path: '', at: 0 };
+  tgFileCache.clear();
+  await save(); res.json({ ok: true });
+}));
+
+/* background video/image upload: slot = head (hero box) | page (whole website) */
+app.post('/api/admin/bg/:slot', auth, upload.single('media'), wrap(async (req, res) => {
+  const k = BG_SLOTS[req.params.slot];
+  if (!k) throw new Error('স্লট পাওয়া যায়নি');
+  const f = req.file;
+  if (!f) throw new Error('একটা ভিডিও বা ছবি সিলেক্ট করুন');
+  const isVid = /^video\//.test(f.mimetype), isImg = /^image\//.test(f.mimetype);
+  if (!isVid && !isImg) throw new Error('শুধু ভিডিও (MP4/WebM) বা ছবি দিন');
+  if (f.size > 20 * 1024 * 1024) throw new Error('ফাইল সর্বোচ্চ ২০MB হতে পারবে। ছোট করে কমপ্রেস করুন');
+  const r = await tgUpload(f.buffer, f.originalname, '🎬 ওয়েবসাইট ব্যাকগ্রাউন্ড');
+  Object.assign(db.settings, { [k + 'FileId']: r.id, [k + 'Mime']: f.mimetype, [k + 'Name']: f.originalname.slice(0, 100), [k + 'Ver']: (db.settings[k + 'Ver'] || 0) + 1, [k + 'Url']: '' });
+  tgFileCache.clear();
+  await save(); res.json({ ok: true });
+}));
+app.delete('/api/admin/bg/:slot', auth, wrap(async (req, res) => {
+  const k = BG_SLOTS[req.params.slot];
+  if (!k) throw new Error('স্লট পাওয়া যায়নি');
+  Object.assign(db.settings, { [k + 'FileId']: '', [k + 'Mime']: '', [k + 'Name']: '', [k + 'Url']: '', [k + 'Ver']: (db.settings[k + 'Ver'] || 0) + 1 });
+  tgFileCache.clear();
   await save(); res.json({ ok: true });
 }));
 

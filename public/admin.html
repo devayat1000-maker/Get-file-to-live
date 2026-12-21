@@ -34,6 +34,7 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
 .slot{background:#0b0b0b;border:1px solid #2a2a2a;border-radius:10px;padding:8px;margin:8px 0}
 .slot .sh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#fccb00}
 .slot textarea{margin:6px 0 0}
+.pv{margin:8px 0}.pv video,.pv img{width:100%;max-height:140px;object-fit:cover;border-radius:10px;display:block;background:#000}
 </style></head><body><div class="w">
 <div id="login" class="box" style="display:none;margin-top:60px"><h1>🔐 অ্যাডমিন লগইন</h1>
 <input id="pw" type="password" placeholder="অ্যাডমিন পাসওয়ার্ড" onkeydown="if(event.key==='Enter')login()">
@@ -94,8 +95,22 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
   <button class="g" onclick="restore()">♻️ চ্যানেলের ব্যাকআপ থেকে ফিরিয়ে আনুন</button> <button class="g" onclick="backupNow()">💾 এখনই ব্যাকআপ</button></div>
 </div>
 <div id="p2" style="display:none">
+ <div class="box"><h3>🎬 হেডার ব্যাকগ্রাউন্ড (ভিডিও/ছবি)</h3>
+  <div class="hint">হোম পেজের উপরের আলাদা বক্সের (নাম + প্রোফাইল ছবি + স্বাগতম লেখা) পেছনে চলবে। ভিডিও (MP4/WebM) বা ছবি, সর্বোচ্চ ২০MB। ছোট (৫-৮ MB) লুপ ভিডিও দিন, নাহলে সাইট ধীর হবে।</div>
+  <div class="pv" id="bgh_pv"></div><div class="hint" id="bgh_cur"></div>
+  <input type="file" id="bgh_file" accept="video/*,image/*"><button onclick="upBg('head')" id="bghbtn">📤 আপলোড</button> <button class="r" onclick="rmBg('head')">🗑 মুছুন</button>
+  <label style="display:block;margin-top:10px">অথবা সরাসরি লিংক (https://...mp4 বা .jpg)</label><input id="bgh_url" placeholder="https://...">
+  <label>অন্ধকার (লেখা পড়ার সুবিধার জন্য): <b id="bgh_dv">30</b>%</label><input type="range" id="bgh_dim" min="0" max="90" value="30" oninput="$('bgh_dv').textContent=this.value"></div>
+ <div class="box"><h3>🌍 পুরো ওয়েবসাইটের ব্যাকগ্রাউন্ড (ভিডিও/ছবি)</h3>
+  <div class="hint">সব পেজের (হোম + ফাইল পেজ) পেছনে চলবে। হেডারের ব্যাকগ্রাউন্ড থাকলে সেটা আলাদাভাবে উপরে থাকবে।</div>
+  <div class="pv" id="bgp_pv"></div><div class="hint" id="bgp_cur"></div>
+  <input type="file" id="bgp_file" accept="video/*,image/*"><button onclick="upBg('page')" id="bgpbtn">📤 আপলোড</button> <button class="r" onclick="rmBg('page')">🗑 মুছুন</button>
+  <label style="display:block;margin-top:10px">অথবা সরাসরি লিংক (https://...mp4 বা .jpg)</label><input id="bgp_url" placeholder="https://...">
+  <label>অন্ধকার (লেখা পড়ার সুবিধার জন্য): <b id="bgp_dv">45</b>%</label><input type="range" id="bgp_dim" min="0" max="90" value="45" oninput="$('bgp_dv').textContent=this.value">
+  <button onclick="saveBg()" style="width:100%;padding:13px;margin-top:6px">💾 ব্যাকগ্রাউন্ড লিংক ও অন্ধকার সেভ করুন</button></div>
  <div class="box"><h3>🎵 ব্যাকগ্রাউন্ড মিউজিক</h3>
-  <div class="chk"><input type="checkbox" id="m_on"><label>ওয়েবসাইটে মিউজিক চালু (অন)</label></div><br>
+  <div class="chk"><input type="checkbox" id="m_on"><label>ওয়েবসাইটে মিউজিক চালু (অন)</label></div>
+  <div class="chk" style="margin-top:8px"><input type="checkbox" id="m_btn"><label>ভিজিটরকে 🔊 অন/অফ বাটন দেখান (নিচে ডান কোণায়)</label></div><br>
   <label>ভলিউম: <b id="m_vv">50</b>%</label><input type="range" id="m_vol" min="0" max="100" value="50" oninput="$('m_vv').textContent=this.value">
   <label>মিউজিক ফাইল আপলোড (MP3, সর্বোচ্চ ২০MB, স্টোরেজ চ্যানেলে সেভ হবে)</label>
   <input type="file" id="m_file" accept="audio/*"><button onclick="upMusic()" id="mbtn">📤 আপলোড</button> <button class="r" onclick="rmMusic()">🗑 ফাইল মুছুন</button>
@@ -103,7 +118,7 @@ button.g{background:#2a2a2a;color:#fff}button.r{background:#c62828;color:#fff}bu
   <label>অথবা সরাসরি মিউজিক লিংক (https://...mp3)</label><input id="m_url" placeholder="https://...">
   <audio id="m_prev" controls preload="none" style="width:100%;margin:6px 0 12px"></audio>
   <button onclick="saveMusic()">মিউজিক সেটিংস সেভ করুন</button>
-  <div class="hint" style="margin-top:10px">ব্রাউজার নিজে থেকে শব্দ চালাতে দেয় না, তাই ভিজিটর প্রথমবার স্ক্রিনে ট্যাপ করলে মিউজিক শুরু হবে। সাইটের কোণায় ডানদিকে নিচে 🔊 বাটনে ভিজিটর নিজেও অন/অফ করতে পারবে।</div></div>
+  <div class="hint" style="margin-top:10px">ব্রাউজার নিজে থেকে শব্দ চালাতে দেয় না, তাই ভিজিটর প্রথমবার স্ক্রিনে ট্যাপ করলে মিউজিক শুরু হবে। অন/অফ বাটন বন্ধ রাখলে ভিজিটর বন্ধ করতে পারবে না।</div></div>
  <div class="box"><h3>🎨 ওয়েবসাইটের কালার</h3>
   <div class="hint">৪টা কালার দিয়ে পুরো সাইটের রং বদলায়। রেডিমেড থিম বেছে নিন বা নিজে কালার সিলেক্ট করুন, তারপর সেভ চাপুন।</div>
   <div class="presets" id="presets"></div>
@@ -138,7 +153,7 @@ async function logout(){await api('POST','/api/admin/logout');showLogin()}
 function tab(n){[1,2,3,4].forEach(i=>{$('p'+i).style.display=i==n?'':'none';$('t'+i).className=i==n?'on':''})}
 function srcChange(){['upload','link'].forEach(k=>$('s_'+k).style.display=$('f_src').value===k?'':'none')}
 const NEW_OPTS='<option value="upload">📤 ফাইল আপলোড (সর্বোচ্চ ৫০MB)</option><option value="link">🔗 সরাসরি লিংক</option>';
-const FIELDS=[['siteName','সাইট / চ্যানেলের নাম'],['verified','নীল টিক (ভেরিফাইড)','bool'],['welcome','স্বাগতম লেখা'],['listTitle','ফাইল তালিকার হেডিং'],['btnPrefix','বাটনের শুরুর লেখা (DOWNLOAD)'],['socialTitle','সোশ্যাল হেডিং'],['telegram','টেলিগ্রাম লিংক'],['youtube','ইউটিউব লিংক'],['facebook','ফেসবুক লিংক'],['promoText','প্রোমো বক্সের লেখা (খালি রাখলে লুকানো থাকবে)'],['promoBtnText','প্রোমো বাটনের লেখা'],['promoLink','প্রোমো বাটনের লিংক'],['footerPre','ফুটার শুরু'],['footerBrand','ফুটার ব্র্যান্ড'],['footerPost','ফুটার শেষ']];
+const FIELDS=[['siteName','সাইট / চ্যানেলের নাম'],['verified','নীল টিক (ভেরিফাইড)','bool'],['welcome','স্বাগতম লেখা'],['listTitle','ফাইল তালিকার হেডিং'],['btnPrefix','বাটনের শুরুর লেখা (DOWNLOAD)'],['socialTitle','সোশ্যাল হেডিং'],['telegram','টেলিগ্রাম লিংক'],['youtube','ইউটিউব লিংক'],['facebook','ফেসবুক লিংক'],['footerPre','ফুটার শুরু'],['footerBrand','ফুটার ব্র্যান্ড'],['footerPost','ফুটার শেষ']];
 const CK=['colorAccent','colorBg','colorCard','colorText'];
 const PRESETS=[
  {n:'হলুদ-কালো',c:['#fccb00','#000000','#000000','#ffffff']},
@@ -155,6 +170,27 @@ function updPrev(){const a=$('c_colorAccent').value,b=$('c_colorBg').value,c=$('
   $('pv_t').style.color=a;$('pv_b').style.cssText=`background:${a};color:${l(a)>0.6?'#111':'#fff'}`}
 async function saveColors(){const b={};CK.forEach(k=>b[k]=$('c_'+k).value);
   try{await api('PUT','/api/admin/settings',b);say('✅ কালার সেভ হয়েছে। সাইট রিফ্রেশ করে দেখুন')}catch(e){say(e.message,false)}}
+
+/* background video / image (header box + whole website) */
+function bgInfoA(k,slot){const s=D.settings;
+  if(s[k+'Name'])return{src:'/bg/'+slot+'?v='+(s[k+'Ver']||0),kind:/^video\//.test(s[k+'Mime']||'')?'video':'image',name:s[k+'Name']};
+  const u=s[k+'Url'];if(u)return{src:u,kind:/\.(mp4|webm|mov|m4v|ogv)(\?|#|$)/i.test(u)?'video':'image',name:'লিংক'};
+  return null}
+function updBgUi(){[['bgHead','head','bgh'],['bgPage','page','bgp']].forEach(([k,slot,id])=>{
+  const i=bgInfoA(k,slot);
+  $(id+'_cur').textContent=i?('বর্তমান: '+(i.kind==='video'?'🎬 ':'🖼 ')+i.name):'কোনো ব্যাকগ্রাউন্ড নেই';
+  const pv=$(id+'_pv'),key=i?i.src:'';
+  if(pv.getAttribute('data-k')!==key){pv.setAttribute('data-k',key);
+    pv.innerHTML=i?(i.kind==='video'?`<video src="${esc(i.src)}" muted loop autoplay playsinline></video>`:`<img src="${esc(i.src)}" alt="">`):''}})}
+async function upBg(slot){const id=slot==='head'?'bgh':'bgp';const f=$(id+'_file').files[0];
+  if(!f)return say('একটা ভিডিও বা ছবি সিলেক্ট করুন',false);
+  const fd=new FormData();fd.append('media',f);const b=$(id+'btn');b.disabled=true;b.textContent='অপেক্ষা করুন...';
+  try{await api('POST','/api/admin/bg/'+slot,fd);$(id+'_file').value='';$(id+'_url').value='';say('✅ ব্যাকগ্রাউন্ড আপলোড হয়েছে। সাইট রিফ্রেশ করে দেখুন');await load()}catch(e){say(e.message,false)}
+  b.disabled=false;b.textContent='📤 আপলোড'}
+async function rmBg(slot){if(!confirm('ব্যাকগ্রাউন্ড মুছবেন?'))return;
+  try{await api('DELETE','/api/admin/bg/'+slot);$((slot==='head'?'bgh':'bgp')+'_url').value='';say('ব্যাকগ্রাউন্ড মুছে ফেলা হয়েছে');load()}catch(e){say(e.message,false)}}
+async function saveBg(){
+  try{await api('PUT','/api/admin/settings',{bgHeadUrl:$('bgh_url').value,bgHeadDim:$('bgh_dim').value,bgPageUrl:$('bgp_url').value,bgPageDim:$('bgp_dim').value});say('✅ ব্যাকগ্রাউন্ড সেটিংস সেভ হয়েছে');load()}catch(e){say(e.message,false)}}
 
 /* ads slots */
 function renderSlots(kind){const list=kind==='top'?topList:botList,el=$(kind==='top'?'adsTopList':'adsBotList');
@@ -173,7 +209,7 @@ function updMusicUi(){const s=D.settings;
   $('m_cur').textContent=s.musicName?('বর্তমান ফাইল: 🎵 '+s.musicName):'কোনো মিউজিক ফাইল আপলোড করা নেই';
   const src=s.musicName?('/music?v='+(s.musicVer||0)):(s.musicUrl||'');
   const p=$('m_prev');if(p.getAttribute('data-src')!==src){p.setAttribute('data-src',src);if(src)p.src=src;else p.removeAttribute('src')}}
-async function saveMusic(){try{await api('PUT','/api/admin/settings',{musicOn:$('m_on').checked,musicVolume:$('m_vol').value,musicUrl:$('m_url').value});say('✅ মিউজিক সেটিংস সেভ হয়েছে');load()}catch(e){say(e.message,false)}}
+async function saveMusic(){try{await api('PUT','/api/admin/settings',{musicOn:$('m_on').checked,musicBtn:$('m_btn').checked,musicVolume:$('m_vol').value,musicUrl:$('m_url').value});say('✅ মিউজিক সেটিংস সেভ হয়েছে');load()}catch(e){say(e.message,false)}}
 async function upMusic(){const f=$('m_file').files[0];if(!f)return say('একটা মিউজিক ফাইল সিলেক্ট করুন',false);
   const fd=new FormData();fd.append('music',f);const b=$('mbtn');b.disabled=true;b.textContent='অপেক্ষা করুন...';
   try{await api('POST','/api/admin/music',fd);$('m_file').value='';say('✅ মিউজিক আপলোড হয়েছে। সেটিংস সেভ করতে ভুলবেন না');await load()}catch(e){say(e.message,false)}b.disabled=false;b.textContent='📤 আপলোড'}
@@ -198,11 +234,13 @@ async function load(){
     $('sf_fields').innerHTML=FIELDS.map(([k,l,t])=>t==='bool'?`<div class="chk"><input type="checkbox" id="st_${k}" ${s[k]?'checked':''}><label>${l}</label></div><br>`:`<label>${l}</label><input id="st_${k}" value="${esc(s[k])}">`).join('');
     $('presets').innerHTML=PRESETS.map((p,i)=>`<button onclick="setPreset(${i})"><i style="background:${p.c[0]}"></i><i style="background:${p.c[2]}"></i>${p.n}</button>`).join('');
     CK.forEach((k,j)=>$('c_'+k).value=s[k]||PRESETS[0].c[j]);updPrev();
-    $('m_on').checked=!!s.musicOn;$('m_vol').value=s.musicVolume||50;$('m_vv').textContent=s.musicVolume||50;$('m_url').value=s.musicUrl||'';
+    $('m_on').checked=!!s.musicOn;$('m_btn').checked=!!s.musicBtn;$('m_vol').value=s.musicVolume||50;$('m_vv').textContent=s.musicVolume||50;$('m_url').value=s.musicUrl||'';
+    $('bgh_url').value=s.bgHeadUrl||'';$('bgh_dim').value=s.bgHeadDim||30;$('bgh_dv').textContent=s.bgHeadDim||30;
+    $('bgp_url').value=s.bgPageUrl||'';$('bgp_dim').value=s.bgPageDim||45;$('bgp_dv').textContent=s.bgPageDim||45;
     topList=(s.adsTop||[]).slice();botList=(s.adsBottom||[]).slice();renderSlots('top');renderSlots('bot');
     $('ad_global').value=s.adsGlobal||'';$('sm_on').checked=!!s.smartOn;$('sm_link').value=s.smartLink||'';$('sm_wait').value=s.smartWait||10;
     $('vp_on').checked=!!s.vplinkOn;$('vp_api').value=s.vplinkApi||'https://vplink.in/api';$('vp_set').textContent=s.vplinkKeySet?'(সেভ করা আছে, নতুন দিলে বদলাবে)':'(এখনো সেভ করা নেই)'}
-  updMusicUi();
+  updMusicUi();updBgUi();
 }
 async function connectBot(){const b=$('bbtn');b.disabled=true;try{const r=await api('POST','/api/admin/bot',{token:$('b_tok').value});$('b_tok').value='';say('✅ বট কানেক্ট হয়েছে: @'+r.username);fieldsDone=false;await load()}catch(e){say(e.message,false)}b.disabled=false}
 async function disconnectBot(){if(!confirm('বট ডিসকানেক্ট করবেন?'))return;await api('DELETE','/api/admin/bot');say('ডিসকানেক্ট হয়েছে');load()}

@@ -3,7 +3,7 @@ const express = require('express');
 const multer = require('multer');
 const crypto = require('crypto');
 const zlib = require('zlib');
-const { Readable } = require('stream');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
@@ -94,7 +94,7 @@ function makePng(n) {
 const ICONS = {};
 
 /* ---------- storage: Supabase (via gateway) > Postgres (DATABASE_URL) > local JSON, + Telegram channel backup ---------- */
-let db, pool = null, storageMode = 'file', storageError = '', TOKEN = '';
+let db, pool = null, storageMode = 'file', storageError = '', TOKEN = '', seededFromEnv = false;
 const tgFileCache = new Map(); // file_id -> { path, at }
 async function kv(method, body) {
   const r = await fetch(KV_URL, {
@@ -160,6 +160,12 @@ async function initStore() {
   db.files = db.files || [];
   db.bot = db.bot || {};
   TOKEN = db.bot.token || process.env.BOT_TOKEN || '';
+  // VPLINK_KEY env thakle ar panel e key na thakle, oita boshiye vplink dhap chalu kori
+  if (process.env.VPLINK_KEY && !db.settings.vplinkKey) {
+    db.settings.vplinkKey = process.env.VPLINK_KEY.trim();
+    db.settings.vplinkOn = true;
+    seededFromEnv = true;
+  }
 }
 async function doPersist() {
   if (storageMode === 'supabase') {
@@ -194,12 +200,34 @@ async function api(method, body, token = TOKEN) {
   if (!j.ok) throw new Error(j.description || 'টেলিগ্রাম এরর');
   return j.result;
 }
-async function apiForm(method, form) {
-  if (!TOKEN) throw new Error('বট টোকেন সেট করা নেই');
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, { method: 'POST', body: form });
-  const j = await r.json();
-  if (!j.ok) throw new Error(j.description || 'টেলিগ্রাম এরর');
-  return j.result;
+/* file upload: HTTP/1.1 multipart (fetch/HTTP2 e boro file upload e "fetch failed" hoy) */
+function tgMultipart(method, fields, fileField, fileName, buf, mime) {
+  return new Promise((resolve, reject) => {
+    if (!TOKEN) return reject(new Error('বট টোকেন সেট করা নেই'));
+    const boundary = '----ca' + crypto.randomBytes(12).toString('hex');
+    const parts = [];
+    for (const [k, v] of Object.entries(fields)) parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`));
+    const safe = String(fileName || 'file').replace(/[^\w.\-]+/g, '_').slice(-80) || 'file';
+    parts.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${fileField}"; filename="${safe}"\r\nContent-Type: ${mime || 'application/octet-stream'}\r\n\r\n`));
+    parts.push(buf);
+    parts.push(Buffer.from(`\r\n--${boundary}--\r\n`));
+    const body = Buffer.concat(parts);
+    const req = https.request({
+      hostname: 'api.telegram.org', path: `/bot${TOKEN}/${method}`, method: 'POST',
+      headers: { 'Content-Type': 'multipart/form-data; boundary=' + boundary, 'Content-Length': body.length }
+    }, (res) => {
+      const ch = [];
+      res.on('data', d => ch.push(d));
+      res.on('end', () => {
+        let j; try { j = JSON.parse(Buffer.concat(ch).toString()); } catch (e) { return reject(new Error('টেলিগ্রামের উত্তর বোঝা যায়নি (HTTP ' + res.statusCode + ')')); }
+        if (!j.ok) { const e = new Error(j.description || 'টেলিগ্রাম এরর'); e.tg = true; return reject(e); }
+        resolve(j.result);
+      });
+    });
+    req.setTimeout(180000, () => req.destroy(new Error('আপলোড টাইমআউট')));
+    req.on('error', reject);
+    req.write(body); req.end();
+  });
 }
 const publicUrl = () => ENV_URL || db.bot.publicUrl || '';
 
@@ -208,22 +236,15 @@ function scheduleBackup() { clearTimeout(bt); bt = setTimeout(() => backup().cat
 async function backup() {
   const b = db.bot;
   if (!TOKEN || !b.storageChat) return;
-  const snap = JSON.stringify({ v: 1, settings: { ...db.settings, vplinkKey: '' }, files: db.files, savedAt: Date.now() });
-  const mk = () => new Blob([snap], { type: 'application/json' });
+  const buf = Buffer.from(JSON.stringify({ v: 1, settings: { ...db.settings, vplinkKey: '' }, files: db.files, savedAt: Date.now() }));
   const cap = '🗄 CODEX AYAT ব্যাকআপ (এটা ডিলিট করবেন না)';
   if (b.backupMsgId) {
     try {
-      const f = new FormData();
-      f.append('chat_id', String(b.storageChat)); f.append('message_id', String(b.backupMsgId));
-      f.append('media', JSON.stringify({ type: 'document', media: 'attach://file', caption: cap }));
-      f.append('file', mk(), BACKUP_NAME);
-      await apiForm('editMessageMedia', f);
+      await tgMultipart('editMessageMedia', { chat_id: String(b.storageChat), message_id: String(b.backupMsgId), media: JSON.stringify({ type: 'document', media: 'attach://file', caption: cap }) }, 'file', BACKUP_NAME, buf, 'application/json');
       b.lastBackup = Date.now(); saveLocal(); return;
     } catch (e) { if (/not modified/i.test(e.message)) return; }
   }
-  const f = new FormData();
-  f.append('chat_id', String(b.storageChat)); f.append('caption', cap); f.append('document', mk(), BACKUP_NAME);
-  const m = await apiForm('sendDocument', f);
+  const m = await tgMultipart('sendDocument', { chat_id: String(b.storageChat), caption: cap, disable_content_type_detection: 'true' }, 'document', BACKUP_NAME, buf, 'application/json');
   b.backupMsgId = m.message_id; b.lastBackup = Date.now(); saveLocal();
   await api('pinChatMessage', { chat_id: b.storageChat, message_id: m.message_id, disable_notification: true }).catch(() => {});
 }
@@ -258,12 +279,17 @@ async function startBot(origin) {
 async function tgUpload(buf, name, caption) {
   if (!TOKEN) throw new Error('আগে বট ট্যাব থেকে বট কানেক্ট করুন');
   if (!db.bot.storageChat) throw new Error('স্টোরেজ চ্যানেল কানেক্ট হয়নি। বটকে চ্যানেলে অ্যাডমিন করুন');
-  const f = new FormData();
-  f.append('chat_id', String(db.bot.storageChat));
-  f.append('caption', MARK + (caption || ''));
-  f.append('document', new Blob([buf]), name);
-  const m = await apiForm('sendDocument', f);
-  return { id: m.document.file_id, uq: m.document.file_unique_id };
+  const fields = { chat_id: String(db.bot.storageChat), caption: MARK + (caption || ''), disable_content_type_detection: 'true' };
+  let m, lastErr;
+  for (let i = 0; i < 3 && !m; i++) {
+    try { m = await tgMultipart('sendDocument', fields, 'document', name, buf); }
+    catch (e) { lastErr = e; console.error('tgUpload try ' + (i + 1) + ':', e.message, e.code || ''); if (e.tg) break; await new Promise(r => setTimeout(r, 1500)); }
+  }
+  if (!m) throw new Error('আপলোড হয়নি: ' + (lastErr ? lastErr.message : 'অজানা এরর'));
+  // video/audio hole telegram "document" er jaygay video/audio dey, tai sob ta dekhi
+  const x = m.document || m.video || m.audio || m.animation || m.voice || (m.photo && m.photo[m.photo.length - 1]);
+  if (!x) throw new Error('টেলিগ্রামের উত্তরে ফাইলের আইডি পাওয়া যায়নি');
+  return { id: x.file_id, uq: x.file_unique_id };
 }
 const KINDS = { document: 'sendDocument', video: 'sendVideo', audio: 'sendAudio', photo: 'sendPhoto', voice: 'sendVoice', animation: 'sendAnimation' };
 function parseFid(s) {
@@ -281,7 +307,7 @@ const botName = () => db.bot.username || '';
 const newId = () => crypto.randomBytes(4).toString('hex').slice(0, 6);
 const nextOrder = () => Math.max(0, ...db.files.map(x => x.order || 0)) + 1;
 
-/* stream a file stored in the Telegram storage channel (music, background video/image) */
+/* stream a file stored in the Telegram storage channel (music, background video/image) over HTTP/1.1 */
 async function tgFilePath(id) {
   const c = tgFileCache.get(id);
   if (c && Date.now() - c.at < 40 * 60 * 1000) return c.path;
@@ -293,15 +319,21 @@ async function proxyTg(req, res, id, mime) {
   try {
     if (!id || !TOKEN) return res.sendStatus(404);
     const p = await tgFilePath(id);
-    const h = {}; if (req.headers.range) h.Range = req.headers.range;
-    const r = await fetch(`https://api.telegram.org/file/bot${TOKEN}/${p}`, { headers: h });
-    if (!r.ok && r.status !== 206) { tgFileCache.delete(id); return res.sendStatus(502); }
-    res.status(r.status);
-    res.set('Content-Type', mime || 'application/octet-stream');
-    res.set('Accept-Ranges', 'bytes');
-    ['content-length', 'content-range'].forEach(k => { const v = r.headers.get(k); if (v) res.set(k, v); });
-    res.set('Cache-Control', 'public, max-age=3600');
-    Readable.fromWeb(r.body).pipe(res);
+    const headers = {}; if (req.headers.range) headers.Range = req.headers.range;
+    const up = https.request({ hostname: 'api.telegram.org', path: `/file/bot${TOKEN}/${p}`, method: 'GET', headers }, (r) => {
+      if (r.statusCode !== 200 && r.statusCode !== 206) { tgFileCache.delete(id); r.resume(); if (!res.headersSent) res.sendStatus(502); return; }
+      res.status(r.statusCode);
+      res.set('Content-Type', mime || 'application/octet-stream');
+      res.set('Accept-Ranges', 'bytes');
+      ['content-length', 'content-range'].forEach(k => { if (r.headers[k]) res.set(k, r.headers[k]); });
+      res.set('Cache-Control', 'public, max-age=3600');
+      r.on('error', () => res.destroy());
+      res.on('close', () => r.destroy());
+      r.pipe(res);
+    });
+    up.on('error', () => { if (!res.headersSent) res.sendStatus(502); else res.destroy(); });
+    up.setTimeout(30000, () => up.destroy());
+    up.end();
   } catch (e) { if (!res.headersSent) res.sendStatus(502); }
 }
 
@@ -442,7 +474,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 const jsonBody = express.json({ limit: '1mb' });
-const wrap = (fn) => (req, res) => fn(req, res).catch(e => res.status(400).json({ error: e.message }));
+const wrap = (fn) => (req, res) => fn(req, res).catch(e => { console.error('api error:', req.method, req.path, e.message); res.status(400).json({ error: e.message }); });
 const originOf = (req) => publicUrl() || `${String(req.headers['x-forwarded-proto'] || req.protocol).split(',')[0]}://${req.get('host')}`;
 
 app.get('/healthz', (q, r) => r.send('ok'));
@@ -724,7 +756,8 @@ process.on('SIGTERM', async () => { try { await persist(); } catch (e) {} proces
 (async () => {
   await initStore();
   app.listen(PORT, () => {
-    console.log('Running on ' + PORT + ' | storage: ' + storageMode + ' | logo: ' + (LOGO_BUF ? 'embedded ok' : 'svg fallback'));
+    console.log('Running on ' + PORT + ' | storage: ' + storageMode + ' | logo: ' + (LOGO_BUF ? 'embedded ok' : 'svg fallback') + ' | vplink: ' + (db.settings.vplinkKey ? (db.settings.vplinkOn ? 'on' : 'key set, off') : 'no key'));
+    if (seededFromEnv) { console.log('VPLINK_KEY env theke vplink chalu kora hoyeche'); saveLocal(); }
     if (!ADMIN_PASSWORD) console.log('WARNING: ADMIN_PASSWORD set kora nai');
     if (TOKEN) startBot().then(async () => { if (db.bot.storageChat && !db.files.length) await restore().catch(() => {}); }).catch(e => console.error('startBot:', e.message));
     // free instance ghumiye na jay, tai nijeke ping

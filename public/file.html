@@ -8,12 +8,32 @@
 .status{display:none;margin:14px 0 4px;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.6;text-align:left}
 .status.info{display:block;border:1px solid var(--y);background:rgba(127,127,127,.12)}
 .status.err{display:block;border:1px solid #e53935;background:rgba(229,57,53,.16)}
+.join{margin:16px 0 4px;text-align:left}
+.join h4{margin:0 0 12px;font-family:'Oswald',sans-serif;font-size:17px;color:var(--y);text-align:center;line-height:1.4}
+.jc{--c:#2aa5e5;position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:11px 14px;margin:0 0 10px;border:2px solid var(--c);border-radius:16px;color:#fff;cursor:pointer;background:linear-gradient(135deg,rgba(42,165,229,.30),rgba(16,16,16,.94));box-shadow:0 0 14px rgba(42,165,229,.35)}
+.jc.yt{--c:#ff2a2a;background:linear-gradient(135deg,rgba(255,40,40,.30),rgba(16,16,16,.94));box-shadow:0 0 14px rgba(255,40,40,.35)}
+.jc.fb{--c:#1877f2;background:linear-gradient(135deg,rgba(24,119,242,.32),rgba(16,16,16,.94));box-shadow:0 0 14px rgba(24,119,242,.4)}
+.jc::after{content:"";position:absolute;top:0;left:-60%;width:38%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);transform:skewX(-20deg);animation:socShine 3s ease-in-out infinite;pointer-events:none}
+.jc .lg{width:42px;height:42px}
+.jc .tx{flex:1;min-width:0}
+.jc .tx b{display:block;font-family:Georgia,'Times New Roman',serif;font-size:17px;letter-spacing:.3px}
+.jc .tx small{display:block;opacity:.85;font-size:13px;margin-top:2px;line-height:1.35}
+.jc .stt{font-weight:700;font-size:14px;color:var(--y);white-space:nowrap}
+.jc.wait .stt{color:#fff}.jc.err .stt{color:#ff7b7b}
+.jc.done{border-color:#22c55e;box-shadow:0 0 14px rgba(34,197,94,.45)}.jc.done .stt{color:#22c55e}
+@media(min-width:760px){.jc{padding:14px 20px;gap:16px}.jc .lg{width:50px;height:50px}.jc .tx b{font-size:20px}.jc .tx small{font-size:15px}.jc .stt{font-size:16px}.join h4{font-size:21px}}
 </style></head><body>
 <div class="wrap"><div id="adsTop"></div><div class="card" id="card"><div class="empty">Loading...</div></div><div id="adsBottom"></div><div class="powered" id="pw"></div></div>
 <script>
 const DL='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM4 19h16v2H4z"/></svg>';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const id=location.pathname.split('/').pop();
+const JOIN_WAIT=10;
+const LOGOS={
+ tg:'<svg class="logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#27a7e7"/><g class="pl"><path fill="#fff" transform="translate(2.6 2.6) scale(.78)" d="M9.78 18.65L10.06 14.42L17.74 7.5C18.08 7.19 17.67 7.04 17.22 7.31L7.74 13.3L3.64 12C2.76 11.75 2.75 11.14 3.84 10.7L19.81 4.54C20.54 4.21 21.24 4.72 20.96 5.84L18.24 18.65C18.05 19.56 17.5 19.78 16.74 19.36L12.6 16.3L10.61 18.23C10.38 18.46 10.19 18.65 9.78 18.65Z"/></g></svg>',
+ yt:'<svg class="logo" viewBox="0 0 24 24"><rect x="1" y="4.5" width="22" height="15" rx="4.2" fill="#ff0000"/><path d="M9.8 8.6l5.6 3.4-5.6 3.4z" fill="#fff"/></svg>',
+ fb:'<svg class="logo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path fill="#1877f2" d="M12 2.04C6.5 2.04 2 6.53 2 12.06C2 17.06 5.66 21.21 10.44 21.96V14.96H7.9V12.06H10.44V9.85C10.44 7.34 11.93 5.96 14.22 5.96C15.31 5.96 16.45 6.15 16.45 6.15V8.62H15.19C13.95 8.62 13.56 9.39 13.56 10.18V12.06H16.34L15.89 14.96H13.56V21.96A10 10 0 0 0 22 12.06C22 6.53 17.5 2.04 12 2.04Z"/></svg>'
+};
 
 function mountAds(el,list){
   (list||[]).forEach(function(code){
@@ -42,11 +62,64 @@ function post(u,b){
     return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||'সমস্যা হয়েছে');return j});
   });
 }
-function setup(f,flow){
-  var btn=document.getElementById('dlbtn'),st=document.getElementById('st'),busy=false;
-  var say=function(t,k){st.className='status '+k;st.textContent=t};
+
+/* force join cards: telegram / youtube / facebook, prottekta te JOIN_WAIT second thakte hobe */
+function makeJoin(s,say,onDone){
+  var defs=[['tg',s.telegram,'Telegram চ্যানেলে জয়েন করুন'],['yt',s.youtube,'YouTube চ্যানেল সাবস্ক্রাইব করুন'],['fb',s.facebook,'Facebook পেজ ফলো করুন']].filter(function(d){return d[1]});
+  var state={},active=null,hiddenAt=0,shown=false,fin=false;
+  try{if(sessionStorage.getItem('caJoin')==='1')fin=true}catch(e){}
+  defs.forEach(function(d){state[d[0]]='todo'});
+  var box=function(){return document.getElementById('join')};
+  var label=function(st){return st==='done'?'✅ সম্পন্ন':st==='wait'?'⏳ '+JOIN_WAIT+'s':st==='err'?'❌ আবার':'বাকি'};
+  function paint(){
+    var b=box();if(!b)return;
+    b.innerHTML='<h4>ডাউনলোড করতে আগে নিচের কাজগুলো করুন<br><span style="font-size:13px;opacity:.8;font-family:Poppins,sans-serif">প্রতিটার জন্য নতুন ট্যাবে '+JOIN_WAIT+' সেকেন্ড থাকুন, তারপর ফিরে আসুন</span></h4>'+
+      defs.map(function(d){var k=d[0],st=state[k];return '<div class="jc '+k+' '+st+'" data-k="'+k+'"><span class="lg">'+LOGOS[k]+'</span><span class="tx"><b>'+esc(s.siteName)+'</b><small>'+d[2]+'</small></span><span class="stt">'+label(st)+'</span></div>'}).join('');
+    b.querySelectorAll('.jc').forEach(function(el){el.onclick=function(){openCard(el.getAttribute('data-k'))}});
+  }
+  function openCard(k){
+    if(state[k]==='done')return;
+    var d=defs.filter(function(x){return x[0]===k})[0];
+    var w=window.open(d[1],'_blank');
+    if(!w){say('❌ পপআপ ব্লক করা আছে। ব্রাউজারে পপআপের অনুমতি দিন।','err');return}
+    defs.forEach(function(x){if(state[x[0]]==='wait'||state[x[0]]==='err')state[x[0]]='todo'});
+    state[k]='wait';active={k:k,w:w};hiddenAt=0;paint();
+  }
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){if(active)hiddenAt=Date.now();return}
+    if(!active||!hiddenAt)return;
+    var stayed=(Date.now()-hiddenAt)/1000,k=active.k;hiddenAt=0;
+    try{active.w.close()}catch(e){}
+    active=null;
+    if(stayed>=JOIN_WAIT-0.3){state[k]='done';say('','')}
+    else{state[k]='err';say('❌ আপনি '+JOIN_WAIT+' সেকেন্ডের আগে ফিরে এসেছেন (মাত্র '+Math.floor(stayed)+' সেকেন্ড)। আবার কার্ডে চাপুন।','err')}
+    paint();check();
+  });
+  function check(){
+    if(fin||!defs.length)return;
+    if(defs.every(function(d){return state[d[0]]==='done'})){
+      fin=true;try{sessionStorage.setItem('caJoin','1')}catch(e){}
+      say('✅ সব কাজ সম্পন্ন! এখন নিচের বাটনে চাপুন।','info');
+      onDone();
+    }
+  }
+  return {
+    needed:function(){return defs.length>0&&!fin},
+    show:function(){
+      if(!shown){shown=true;paint()}
+      say('☝️ আগে উপরের কার্ডগুলোতে চাপ দিয়ে সবগুলো কাজ শেষ করুন।','info');
+    }
+  };
+}
+
+function setup(f,flow,s){
+  var btn=document.getElementById('dlbtn'),st=document.getElementById('st'),lab=document.getElementById('dll'),busy=false;
+  var say=function(t,k){if(!t){st.className='status';st.textContent='';return}st.className='status '+k;st.textContent=t};
+  var J=makeJoin(s,say,function(){lab.textContent='✅ এবার ডাউনলোড করুন'});
   btn.addEventListener('click',function(e){
-    e.preventDefault();if(busy)return;busy=true;btn.style.opacity='.6';
+    e.preventDefault();if(busy)return;
+    if(J.needed()){J.show();return}
+    busy=true;btn.style.opacity='.6';
     var wait=(flow.smartOn&&flow.smartLink)?flow.smartWait:0;
     var win=null,hiddenAt=0,vis=null,sid=null;
     var fail=function(m){
@@ -83,11 +156,12 @@ fetch('/api/file/'+encodeURIComponent(id)).then(r=>{if(!r.ok)throw 0;return r.js
   document.getElementById('card').innerHTML=`
    <div class="name" style="font-size:inherit">≠${esc(s.siteName)}</div>
    <div class="pw"><b>Password:</b> <span>${esc(f.password)}</span></div>
-   <a class="btn" id="dlbtn" href="#">${DL}<span>${esc(s.btnPrefix)} ${esc(f.title)}</span></a>
+   <a class="btn" id="dlbtn" href="#">${DL}<span id="dll">${esc(s.btnPrefix)} ${esc(f.title)}</span></a>
    <div class="status" id="st"></div>
+   <div class="join" id="join"></div>
    ${f.note?`<p class="note" style="margin-top:14px">${esc(f.note)}</p>`:''}`;
   document.getElementById('pw').innerHTML=`${esc(s.footerPre)} <b>${esc(s.footerBrand)}</b> ${esc(s.footerPost)}`;
-  setup(f,flow);
+  setup(f,flow,s);
   mountAds(document.getElementById('adsTop'),s.adsTop);
   mountAds(document.getElementById('adsBottom'),s.adsBottom);
   if(s.adsGlobal)injectHtml(document.body,s.adsGlobal);
